@@ -397,99 +397,10 @@ named arguments:
 
 (bind-key (kbd "C-x t") 'my-toggle-window-split)
 
-(use-package eglot
-  :commands eglot-code-actions
-  :demand t
-  :preface
-  (setq eglot-strict-mode nil)
-  (setq-default eglot-workspace-configuration '((:gopls :usePlaceholders t :staticcheck t :completeUnimported t)))
-  (setq-default eglot-confirm-server-initiated-edits nil)
-  :config
-  (fset 'jsonrpc--log-event #'ignore)
-  (defun my-eglot-organize-imports ()
-    (interactive)
-    (ignore-errors
-      (eglot-code-actions nil nil "source.organizeImports" t)))
-  (defun my-eglot-setup ()
-    (interactive)
-    (when (not (eq major-mode 'sql-mode))
-      (add-hook 'before-save-hook 'my-eglot-organize-imports nil t)
-      (add-hook 'before-save-hook 'eglot-format-buffer nil t)))
-
-  (define-key eglot-mode-map (kbd "C-x l h h") 'eldoc)
-  (define-key eglot-mode-map (kbd "C-x l w q") 'eglot-shutdown)
-  (define-key eglot-mode-map (kbd "C-x l w r") 'eglot-reconnect)
-  (define-key eglot-mode-map (kbd "C-x l r r") 'eglot-rename)
-  (define-key eglot-mode-map (kbd "C-x l r o") 'eglot-code-action-organize-imports)
-  (define-key eglot-mode-map (kbd "C-x l a a") 'eglot-code-actions)
-  (define-key eglot-mode-map (kbd "C-x l g i") 'eglot-find-implementation)
-
-  (add-hook 'eglot-managed-mode-hook 'my-eglot-setup))
-
-(defclass eglot-sqls (eglot-lsp-server) ())
-(add-to-list 'eglot-server-programs '(sql-mode . (eglot-sqls "sqls")))
-
-;; (defclass eglot-mpls (eglot-lsp-server) ())
-;; (add-to-list 'eglot-server-programs '(markdown-mode . (eglot-mpls "mpls")))
-
-;; (add-hook 'markdown-mode-hook #'eglot-ensure)
-
-(cl-defmethod eglot-execute
-  :around
-  ((server eglot-sqls) action)
-
-  (pcase (plist-get action :command)
-    ("executeQuery"
-     (if (use-region-p)
-         (let* ((begin (region-beginning))
-                (end (region-end))
-                (begin-lsp (eglot--pos-to-lsp-position begin))
-                (end-lsp (eglot--pos-to-lsp-position end))
-                (action (plist-put action :range `(:start ,begin-lsp :end ,end-lsp)))
-                (result (cl-call-next-method server action)))
-           (my-eglot-sqls-show-result result))
-       (message "No region")))
-
-    ((or
-      "showConnections"
-      "showDatabases"
-      "showSchemas"
-      "showTables")
-     (my-eglot-sqls-show-result (cl-call-next-method)))
-
-    ("switchConnections"
-     (let* ((connections (eglot--request server :workspace/executeCommand
-                                         '(:command "showConnections")))
-            (collection (split-string connections "\n"))
-            (connection (completing-read "Switch to connection: " collection nil t))
-            (index (number-to-string (string-to-number connection)))
-            (action (plist-put action :arguments (vector index))))
-       (cl-call-next-method server action)))
-
-    ("switchDatabase"
-     (let* ((databases (eglot--request server :workspace/executeCommand
-                                       '(:command "showDatabases")))
-            (collection (split-string databases "\n"))
-            (database (completing-read "Switch to database: " collection nil t))
-            (action (plist-put action :arguments (vector database))))
-       (cl-call-next-method server action)))
-
-    (_
-     (cl-call-next-method))))
-
-(defun my-eglot-sqls-show-result (result)
-  (with-current-buffer (get-buffer-create "*sqls result*")
-    (erase-buffer)
-    (insert result)
-    (display-buffer (current-buffer))))
-
-(add-hook 'sql-mode-hook 'eglot-ensure)
-
 (progn ; exec-path
   (setq exec-path (append
 		   (mapcar 'expand-file-name
-			   '("~/.opam/default/bin"
-			     "~/go/bin"
+			   '("~/go/bin"
 			     "/opt/local/bin"
 			     "/usr/local/bin"
 			     "~/.cargo/bin"
@@ -1552,14 +1463,16 @@ Select it interactively otherwise."
 		("\\.topml$" . neocaml-mode))
 	      auto-mode-alist))
 
-(add-to-list 'eglot-server-programs '(neocaml-mode . ("ocamllsp")))
-
 (defun my-opam-env ()
   "Set opam environment."
   (interactive)
   (dolist (var (car (read-from-string
 		     (shell-command-to-string "opam config env --sexp"))))
-    (setenv (car var) (cadr var))))
+    (setenv (car var) (cadr var)))
+  (dolist (p (mapcar 'expand-file-name
+		     (string-split (getenv "PATH") ":")))
+    (add-to-list 'exec-path p nil #'string=))
+  (add-to-list 'eglot-server-programs '(neocaml-mode . ("ocamllsp"))))
 
 (add-hook 'neocaml-mode-hook
 	  #'(lambda ()
@@ -2081,6 +1994,94 @@ This is used by Delve debugger."
      t
      "*clickhouse fmt error*"
      t)))
+
+(use-package eglot
+  :commands eglot-code-actions
+  :demand t
+  :preface
+  (setq eglot-strict-mode nil)
+  (setq-default eglot-workspace-configuration '((:gopls :usePlaceholders t :staticcheck t :completeUnimported t)))
+  (setq-default eglot-confirm-server-initiated-edits nil)
+  :config
+  (fset 'jsonrpc--log-event #'ignore)
+  (defun my-eglot-organize-imports ()
+    (interactive)
+    (ignore-errors
+      (eglot-code-actions nil nil "source.organizeImports" t)))
+  (defun my-eglot-setup ()
+    (interactive)
+    (when (not (eq major-mode 'sql-mode))
+      (add-hook 'before-save-hook 'my-eglot-organize-imports nil t)
+      (add-hook 'before-save-hook 'eglot-format-buffer nil t)))
+
+  (define-key eglot-mode-map (kbd "C-x l h h") 'eldoc)
+  (define-key eglot-mode-map (kbd "C-x l w q") 'eglot-shutdown)
+  (define-key eglot-mode-map (kbd "C-x l w r") 'eglot-reconnect)
+  (define-key eglot-mode-map (kbd "C-x l r r") 'eglot-rename)
+  (define-key eglot-mode-map (kbd "C-x l r o") 'eglot-code-action-organize-imports)
+  (define-key eglot-mode-map (kbd "C-x l a a") 'eglot-code-actions)
+  (define-key eglot-mode-map (kbd "C-x l g i") 'eglot-find-implementation)
+
+  (add-hook 'eglot-managed-mode-hook 'my-eglot-setup))
+
+(defclass eglot-sqls (eglot-lsp-server) ())
+(add-to-list 'eglot-server-programs '(sql-mode . (eglot-sqls "sqls")))
+
+;; (defclass eglot-mpls (eglot-lsp-server) ())
+;; (add-to-list 'eglot-server-programs '(markdown-mode . (eglot-mpls "mpls")))
+
+;; (add-hook 'markdown-mode-hook #'eglot-ensure)
+
+(cl-defmethod eglot-execute
+  :around
+  ((server eglot-sqls) action)
+
+  (pcase (plist-get action :command)
+    ("executeQuery"
+     (if (use-region-p)
+	 (let* ((begin (region-beginning))
+		(end (region-end))
+		(begin-lsp (eglot--pos-to-lsp-position begin))
+		(end-lsp (eglot--pos-to-lsp-position end))
+		(action (plist-put action :range `(:start ,begin-lsp :end ,end-lsp)))
+		(result (cl-call-next-method server action)))
+	   (my-eglot-sqls-show-result result))
+       (message "No region")))
+
+    ((or
+      "showConnections"
+      "showDatabases"
+      "showSchemas"
+      "showTables")
+     (my-eglot-sqls-show-result (cl-call-next-method)))
+
+    ("switchConnections"
+     (let* ((connections (eglot--request server :workspace/executeCommand
+					 '(:command "showConnections")))
+	    (collection (split-string connections "\n"))
+	    (connection (completing-read "Switch to connection: " collection nil t))
+	    (index (number-to-string (string-to-number connection)))
+	    (action (plist-put action :arguments (vector index))))
+       (cl-call-next-method server action)))
+
+    ("switchDatabase"
+     (let* ((databases (eglot--request server :workspace/executeCommand
+				       '(:command "showDatabases")))
+	    (collection (split-string databases "\n"))
+	    (database (completing-read "Switch to database: " collection nil t))
+	    (action (plist-put action :arguments (vector database))))
+       (cl-call-next-method server action)))
+
+    (_
+     (cl-call-next-method))))
+
+(defun my-eglot-sqls-show-result (result)
+  (with-current-buffer (get-buffer-create "*sqls result*")
+    (erase-buffer)
+    (insert result)
+    (display-buffer (current-buffer))))
+
+(add-hook 'sql-mode-hook 'eglot-ensure)
 
 (provide 'init)
 ;;; init.el ends here
