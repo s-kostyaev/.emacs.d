@@ -1594,18 +1594,9 @@ Select it interactively otherwise."
 		(my-opam-env)
 		(eglot-ensure))))
 
-(use-package haskell-ts-mode
-  :bind ((:map haskell-ts-mode-map
-	       ("M-." . dumb-jump-go)
-	       ("M-," . dumb-jump-back)))
-  :demand t
-  :preface
-  (defun my-haskell-setup ()
-    "Setup haskell mode by hook."
-    (haskell-ts-setup-eglot)
-    (eglot-ensure))
-
-  (add-hook 'haskell-ts-mode-hook 'my-haskell-setup))
+(use-package curry-mode
+  :vc (:url "https://github.com/tmcgilchrist/curry-mode" :rev :newest)
+  :preface (add-hook 'curry-mode-hook #'eglot-ensure))
 
 (use-package denote
   :commands denote-dired-mode
