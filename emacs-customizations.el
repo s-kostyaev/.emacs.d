@@ -110,26 +110,25 @@
 	      docker-compose-mode dockerfile-mode dotnet dtrt-indent dumb-jump
 	      dune eat edit-indirect edit-server editorconfig ef-themes eglot
 	      eglot-fsharp ein elisa elisp-benchmarks elixir-ts-mode ellama
-	      embark-consult envrc erc expand-region expreg faceup fb2-reader
-	      feature-mode flx flymake flymake-go-staticcheck flymake-proselint
-	      flymake-quickdef frimacs futur ghostel gif-screencast
-	      git-timemachine go-fill-struct go-gen-test go-impl go-snippets
-	      go-tag gotest haskell-ts-mode hercules highlight-indentation
-	      hungry-delete ibuffer-vc idlwave json-rpc json-snatcher jsonian
-	      jsonrpc key-chord keycast less-css-mode lua-mode magit-todos
-	      marginalia markdown-ts-mode mcp md-mode "md-mode" merlin
-	      monokai-theme multiple-cursors neocaml noflet nov nova-theme ob-go
-	      ocp-indent org-mind-map outline-indent package-lint-flymake
-	      pandoc-mode pass pdf-tools peg pkgbuild-mode plz poly-markdown
-	      posframe prism project protobuf-mode pulsar pyenv-mode python
-	      rainbow-mode restclient-jq reverse-im rust-mode rust-playground
-	      smart-shift soap-client solarized-theme spacemacs-theme
-	      spacious-padding speechd-el speed-type spray string-inflection
-	      symbol-overlay tagedit timeout timp track-changes tramp transient
-	      treesit-auto treesit-fold ultra-scroll use-package verilog-mode
-	      visual-regexp vmd-mode wallpaper web-beautify web-mode wgrep
-	      which-key white-sand-theme window-tool-bar xeft xref yaml
-	      zenburn-theme))
+	      embark-consult erc expand-region expreg faceup fb2-reader
+	      feature-mode flx flymake flymake-go-staticcheck flymake-quickdef
+	      frimacs futur ghostel gif-screencast git-timemachine
+	      go-fill-struct go-gen-test go-impl go-snippets go-tag gotest
+	      haskell-ts-mode hercules highlight-indentation hungry-delete
+	      ibuffer-vc idlwave json-rpc json-snatcher jsonian jsonrpc
+	      key-chord keycast less-css-mode lua-mode magit-todos marginalia
+	      markdown-ts-mode mcp md-mode "md-mode" merlin monokai-theme
+	      multiple-cursors neocaml noflet nov nova-theme ob-go ocp-indent
+	      org-mind-map outline-indent package-lint-flymake pandoc-mode pass
+	      pdf-tools peg pkgbuild-mode plz poly-markdown posframe prism
+	      project protobuf-mode pulsar pyenv-mode python rainbow-mode
+	      restclient-jq reverse-im rust-mode rust-playground smart-shift
+	      soap-client solarized-theme spacemacs-theme spacious-padding
+	      speechd-el speed-type spray string-inflection symbol-overlay
+	      tagedit timeout timp track-changes tramp transient treesit-auto
+	      treesit-fold ultra-scroll use-package verilog-mode visual-regexp
+	      wallpaper web-beautify web-mode wgrep which-key white-sand-theme
+	      window-tool-bar xeft xref yaml zenburn-theme))
  '(package-vc-selected-packages
    '((md-mode :vc-backend Git :url "https://github.com/yibie/md-mode")
      (ultra-scroll :vc-backend Git :url

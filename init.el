@@ -796,56 +796,6 @@ The optional argument IGNORED is not used."
 	 ("\\.md$" . md-mode)
 	 "\\.markdown$"))
 
-(use-package flymake-proselint
-  :hook ((markdown-mode-hook . flymake-proselint-setup)
-         (gfm-mode-hook . flymake-proselint-setup)))
-
-(use-package vmd-mode
-  :disabled t
-  :functions vmd-mode--update-emojis-file
-  :preface
-  (defun my-github-emojis-complete-at-point ()
-    "My function for complete github emoji at point."
-    (let ((start (or
-                  (car (bounds-of-thing-at-point 'symbol))
-                  (point))))
-      (if (char-equal
-           (char-before start)
-           58)
-          (list start
-                (point)
-                vmd-mode-github-emojis-list :exit-function
-                (lambda (_candidate _status)
-                  (insert ":")))
-        nil)))
-
-  (defun my-enable-emojis-completion ()
-    "Enable completion github emojis."
-    (cl-pushnew 'my-github-emojis-complete-at-point completion-at-point-functions))
-
-  (defun my-bind-md-preview-key ()
-    "Rebind markdown preview."
-    (define-key markdown-mode-command-map
-		(kbd "p")
-		'vmd-mode))
-
-  :after markdown-mode
-  :bind ((:map markdown-mode-command-map
-               ("p" . vmd-mode)))
-  :hook ((markdown-mode-hook . my-enable-emojis-completion)
-         (markdown-mode-hook . my-bind-md-preview-key))
-  :config
-  (setq vmd-mode--emojis-file (expand-file-name "~/.emacs.d/.github-emojis"))
-  (unless (file-exists-p vmd-mode--emojis-file)
-    (vmd-mode--update-emojis-file))
-  (setq vmd-mode-github-emojis-list (and
-                                     (file-exists-p vmd-mode--emojis-file)
-                                     (with-temp-buffer
-                                       (insert-file-contents vmd-mode--emojis-file)
-                                       (split-string
-                                        (buffer-string)
-                                        "\n" t)))))
-
 (use-package emmet-mode
   :disabled t
   :hook (sgml-mode-hook web-mode-hook rjsx-mode css-mode-hook)
@@ -2119,13 +2069,6 @@ This is used by Delve debugger."
 (add-hook 'org-babel-post-tangle-hook 'my-post-tangle-hook)
 
 (add-to-list 'auto-mode-alist '("\\.html?\\'" . web-mode))
-
-(use-package envrc
-  :disabled t
-  :commands envrc-global-mode
-  :demand t
-  :init
-  (envrc-global-mode))
 
 (use-package casual
   :bind (:map calc-mode-map ("M-o" . 'casual-main-menu)))
