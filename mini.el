@@ -14,6 +14,7 @@
 (require 'icomplete)
 (fido-mode -1)
 (icomplete-mode 1)
+(global-completion-preview-mode 1)
 
 (setq-default icomplete-delay-completions-threshold 0)
 (setq-default icomplete-max-delay-chars 0)
