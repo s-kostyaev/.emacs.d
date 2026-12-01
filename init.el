@@ -1777,6 +1777,11 @@ Select it interactively otherwise."
   (setopt ellama-tools-irreversible-default-action 'block)
   (setopt ellama-tools-irreversible-require-typed-confirm t)
   (setopt ellama-tools-dlp-log-targets '(memory))
+  ;; (require 'llm-typesafe)
+  ;; (setopt ellama-tools-irreversible-decision-provider
+  ;; 	  (make-llm-typesafe-compatible
+  ;; 	   :url "http://127.0.0.1:11434/v1/systemone"
+  ;; 	   :model "pplx-decider-flash"))
   (setopt ellama-tools-agent-default-max-steps 1000)
   (require 'llm-openai)
   (setopt llm-warn-on-nonfree nil)
