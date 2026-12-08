@@ -2007,7 +2007,8 @@ This is used by Delve debugger."
   (defun my-eglot-organize-imports ()
     (interactive)
     (ignore-errors
-      (eglot-code-actions nil nil "source.organizeImports" t)))
+      (when (equal 1 (length (eglot-code-actions nil nil "source.organizeImports" nil)))
+	(eglot-code-actions (point) nil "source.organizeImports" t))))
   (defun my-eglot-setup ()
     (interactive)
     (when (not (eq major-mode 'sql-mode))
