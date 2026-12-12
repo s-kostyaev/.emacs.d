@@ -1607,6 +1607,17 @@ Select it interactively otherwise."
   :bind ("C-c e" . ellama-transient-main-menu)
   :hook (org-ctrl-c-ctrl-c-final . ellama-chat-send-last-message)
   :init
+  (load-file "~/elisp/ellama/ellama-tools-dlp.el")
+  (load-file "~/elisp/ellama/ellama-tools.el")
+  (load-file "~/elisp/ellama/ellama.el")
+  (load-file "~/elisp/ellama/ellama-transient.el")
+  (load-file "~/elisp/ellama/ellama-context.el")
+  (load-file "~/elisp/ellama/ellama-blueprint.el")
+  (load-file "~/elisp/ellama/ellama-community-prompts.el")
+  (load-file "~/elisp/ellama/ellama-skills.el")
+  (load-file "~/elisp/ellama/ellama-eval.el")
+  (load-file "~/elisp/ellama/ellama-tools-structured-decision.el")
+
   (setopt ellama-session-auto-save nil)
   (setopt ellama-spinner-enabled nil)
   (setopt ellama-auto-scroll t)
@@ -1646,6 +1657,17 @@ Select it interactively otherwise."
 	   :url "http://127.0.0.1:8000/v1"
 	   :chat-model "Qwen4-35B-A3B-oQ2h-fp16-mtp"
 	   :key (password-store-get "omlx-key")))
+  (setopt
+   ellama-tools-irreversible-decision-threshold 0.5
+   ellama-tools-irreversible-decision-provider
+   (make-ellama-tools-structured-decision-provider
+    :chat-provider
+    (make-llm-openai-compatible
+     :url "http://127.0.0.1:8000/v1/"
+     :chat-model "Qwen4-35B-A3B-oQ2h-fp16-mtp"
+     :key (password-store-get "omlx-key")
+     :default-chat-non-standard-params
+     '((chat_template_kwargs . ((enable_thinking . :false)))))))
   ;; (setopt ellama-provider
   ;; 	  (make-llm-openai-compatible
   ;; 	   :url "http://127.0.0.1:8000/v1"
@@ -1669,15 +1691,6 @@ Select it interactively otherwise."
   :config
   (advice-add 'pixel-scroll-precision :before #'ellama-disable-scroll)
   (advice-add 'end-of-buffer :after #'ellama-enable-scroll)
-  (load-file "~/elisp/ellama/ellama-tools-dlp.el")
-  (load-file "~/elisp/ellama/ellama-tools.el")
-  (load-file "~/elisp/ellama/ellama.el")
-  (load-file "~/elisp/ellama/ellama-transient.el")
-  (load-file "~/elisp/ellama/ellama-context.el")
-  (load-file "~/elisp/ellama/ellama-blueprint.el")
-  (load-file "~/elisp/ellama/ellama-community-prompts.el")
-  (load-file "~/elisp/ellama/ellama-skills.el")
-  (load-file "~/elisp/ellama/ellama-eval.el")
   (ellama-context-header-line-global-mode +1)
   (defun my-ollama-delete ()
     "Remove ollama model."
