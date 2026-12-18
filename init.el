@@ -705,6 +705,7 @@ The optional argument IGNORED is not used."
          "\\.markdown$"))
 
 (use-package md-mode
+  :disabled t
   :mode ("\\.text\\'"
 	 ("\\.md$" . md-mode)
 	 "\\.markdown$"))
@@ -1626,7 +1627,8 @@ Select it interactively otherwise."
   (setopt ellama-translate-italic nil)
   (setopt ellama-language "Russian")
   (setopt ellama-response-process-method 10)
-  (setopt ellama-session-auto-compact-token-threshold 27000)
+  ;; (setopt ellama-session-auto-compact-token-threshold 27000)
+  (setopt ellama-session-auto-compact-token-threshold 80000)
   (setopt ellama-session-auto-compact-keep-last-turns 1)
   (setopt ellama-display-session-buffer-on-generation t)
   ;; Let clean calls run without repetitive prompts.
@@ -1644,6 +1646,14 @@ Select it interactively otherwise."
   (setopt ellama-tools-irreversible-default-action 'block)
   (setopt ellama-tools-irreversible-require-typed-confirm t)
   (setopt ellama-tools-dlp-log-targets '(memory))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+               '("sandwalk" . local-reversible))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+	       '("otrok" . local-reversible))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+	       '("oq" . local-reversible))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+	       '("texiq" . local-reversible))
   ;; (require 'llm-typesafe)
   ;; (setopt ellama-tools-irreversible-decision-provider
   ;; 	  (make-llm-typesafe-compatible
@@ -1654,10 +1664,13 @@ Select it interactively otherwise."
   (setopt llm-warn-on-nonfree nil)
   (setopt ellama-eval-timeout-seconds 300)
   (setopt ellama-eval-default-max-steps 20)
+  (setenv "EXA_API_KEY" (password-store-get "exa-key"))
+  (setenv "TAVILY_API_KEY" (password-store-get "tavily-key"))
+  (setenv "SANDWALK_SEARCH_ADAPTER" "sandwalk-search-exa")
   (setopt ellama-provider
 	  (make-llm-openai-compatible
 	   :url "http://127.0.0.1:8000/v1"
-	   :chat-model "Qwen4-35B-A3B-oQ2h-fp16-mtp"
+	   :chat-model "Qwen4-35B-A3B-oQ2.5h-ngram-mtp"
 	   :key (password-store-get "omlx-key")))
   (setopt
    ellama-tools-irreversible-decision-threshold 0.5
@@ -1666,7 +1679,7 @@ Select it interactively otherwise."
     :chat-provider
     (make-llm-openai-compatible
      :url "http://127.0.0.1:8000/v1/"
-     :chat-model "Qwen4-35B-A3B-oQ2h-fp16-mtp"
+     :chat-model "Qwen4-35B-A3B-oQ2.5h-ngram-mtp"
      :key (password-store-get "omlx-key")
      :default-chat-non-standard-params
      '((chat_template_kwargs . ((enable_thinking . :false)))))))
@@ -1675,11 +1688,11 @@ Select it interactively otherwise."
   ;; 	   :url "http://127.0.0.1:8000/v1"
   ;; 	   :chat-model "Qwen3.6-35B-A3B-4bit"
   ;; 	   :key (password-store-get "omlx-key")))
-  (setopt ellama-naming-provider
-	  (make-llm-openai-compatible
-	   :url "http://127.0.0.1:8000/v1"
-	   :chat-model "LFM2.5-1.2B-Instruct-MLX-4bit"
-	   :key (password-store-get "omlx-key")))
+  ;; (setopt ellama-naming-provider
+  ;; 	  (make-llm-openai-compatible
+  ;; 	   :url "http://127.0.0.1:8000/v1"
+  ;; 	   :chat-model "LFM2.5-1.2B-Instruct-MLX-4bit"
+  ;; 	   :key (password-store-get "omlx-key")))
   (setopt ellama-naming-scheme 'ellama-generate-name-by-reasoning-llm
 	  ;; 'ellama-generate-name-by-llm
 	  )
