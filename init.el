@@ -411,7 +411,9 @@ named arguments:
 			     "/opt/homebrew/Cellar/libpq/15.2/bin"
 			     "/opt/homebrew/anaconda3/bin"
 			     "~/.ghcup/bin"
-			     "/usr/local/texlive/2024/bin/universal-darwin/"))
+			     "~/.opam/5.5.2/bin/"
+			     ;; "~/.opam/5.4.1/bin/"
+			     "/usr/local/texlive/2026/bin/universal-darwin/"))
 		   exec-path))
   (setenv "PATH"
 	  (string-join exec-path ":")))
