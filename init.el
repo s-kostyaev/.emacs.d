@@ -1630,7 +1630,7 @@ Select it interactively otherwise."
   ;; (setopt ellama-session-auto-compact-token-threshold 27000)
   (setopt ellama-session-auto-compact-token-threshold 80000)
   (setopt ellama-session-auto-compact-keep-last-turns 1)
-  (setopt ellama-display-session-buffer-on-generation t)
+  (setopt ellama-display-session-buffer-on-generation nil)
   ;; Let clean calls run without repetitive prompts.
   (setopt ellama-tools-allow-all t)
   (setopt ellama-tools-use-srt t)
@@ -1648,6 +1648,8 @@ Select it interactively otherwise."
   (setopt ellama-tools-dlp-log-targets '(memory))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
                '("sandwalk" . local-reversible))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+               '("swq" . local-reversible))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
 	       '("otrok" . local-reversible))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
@@ -1667,6 +1669,7 @@ Select it interactively otherwise."
   (setenv "EXA_API_KEY" (password-store-get "exa-key"))
   (setenv "TAVILY_API_KEY" (password-store-get "tavily-key"))
   (setenv "SANDWALK_SEARCH_ADAPTER" "sandwalk-search-exa")
+  (setenv "SWQ_CACHE_DIR" (expand-file-name "~/.emacs.d/ellama/tmp/swq"))
   (setopt ellama-provider
 	  (make-llm-openai-compatible
 	   :url "http://127.0.0.1:8000/v1"
@@ -1792,7 +1795,27 @@ Select it interactively otherwise."
   (setopt elisa-embeddings-provider (make-llm-ollama :embedding-model "snowflake-arctic-embed2"))
   ;; (setopt elisa-embeddings-provider (make-llm-ollama :embedding-model "chatfire/bge-m3:q8_0"))
   :config
-  (setopt elisa-web-search-function 'elisa-search-duckduckgo))
+  (setopt elisa-web-search-function
+	  '(lambda (prompt)
+	     (require 'subr-x)
+	     (let* ((limit (min 25 (max 1 (or elisa-web-pages-limit 10))))
+		    (out (with-temp-buffer
+			   (let ((status (call-process
+					  "swq" nil t nil
+					  "search" prompt
+					  "--limit" (number-to-string limit)
+					  "--adapter" "sandwalk-search-exa")))
+			     (cons status (buffer-string)))))
+		    (status (car out))
+		    (payload (ignore-errors
+			       (json-parse-string
+				(cdr out) :object-type 'alist :array-type 'list))))
+	       (unless (and (eq status 0) (eq (alist-get 'ok payload) t))
+		 (error "swq Exa search failed: %s"
+			(or (alist-get 'message (alist-get 'error payload))
+			    (string-trim (cdr out)))))
+	       (mapcar (lambda (item) (alist-get 'url item))
+		       (alist-get 'results (alist-get 'result payload)))))))
 
 (use-package outline-indent
   :demand t
