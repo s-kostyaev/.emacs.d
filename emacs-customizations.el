@@ -102,36 +102,26 @@
      ("ocaml" . tuareg) ("screen" . shell-script) ("shell" . sh)
      ("sqlite" . sql) ("toml" . conf-toml) ("html" . web) ("go" . go-ts)))
  '(package-selected-packages
-   '(ace-link aggressive-indent ample-theme apparmor-mode auto-yasnippet
-	      bash-completion breadcrumb cape cargo cask-mode casual
-	      chocolate-theme cl-libify code-cells comment-tags compat
-	      composable consult-dash corfu csharp-mode csv-mode curry-mode dape
-	      dart-mode dash-functional denote dictionary difftastic diminish
+   '(ace-link aggressive-indent apparmor-mode auto-yasnippet bash-completion
+	      breadcrumb cape cargo cask-mode casual cl-libify code-cells
+	      comment-tags composable consult-dash corfu csv-mode curry-mode
+	      dape dart-mode dash-functional denote difftastic diminish
 	      docker-compose-mode dockerfile-mode dotnet dtrt-indent dumb-jump
-	      dune eat edit-indirect edit-server editorconfig ef-themes eglot
-	      eglot-fsharp ein elisa elisp-benchmarks elixir-ts-mode ellama
-	      embark-consult erc expand-region expreg faceup fb2-reader
-	      feature-mode flx flymake flymake-quickdef frimacs futur ghostel
+	      dune eat edit-indirect edit-server ef-themes eglot-fsharp ein
+	      elisa elisp-benchmarks ellama embark-consult expand-region expreg
+	      fb2-reader feature-mode flx flymake-quickdef frimacs futur ghostel
 	      gif-screencast git-timemachine hercules highlight-indentation
 	      hungry-delete ibuffer-vc idlwave json-rpc json-snatcher jsonian
-	      jsonrpc key-chord keycast less-css-mode lua-mode magit-todos
-	      marginalia markdown-ts-mode mcp md-mode "md-mode" merlin
-	      monokai-theme multiple-cursors neocaml noflet nov nova-theme ob-go
-	      ocp-indent org-mind-map outline-indent package-lint-flymake
-	      pandoc-mode pass pdf-tools peg pkgbuild-mode plz poly-markdown
-	      posframe prism project protobuf-mode pulsar pyenv-mode python
-	      rainbow-mode restclient-jq reverse-im rust-mode rust-playground
-	      smart-shift soap-client solarized-theme spacemacs-theme
-	      spacious-padding speechd-el speed-type spray string-inflection
-	      symbol-overlay tagedit timeout timp track-changes tramp transient
-	      treesit-auto treesit-fold ultra-scroll use-package verilog-mode
-	      visual-regexp wallpaper web-beautify web-mode wgrep which-key
-	      white-sand-theme window-tool-bar xeft xref yaml zenburn-theme))
+	      key-chord keycast magit-todos marginalia mcp merlin
+	      multiple-cursors neocaml noflet nov ob-go ocp-indent org-mind-map
+	      outline-indent package-lint-flymake pandoc-mode pass pdf-tools
+	      pkgbuild-mode plz poly-markdown posframe prism protobuf-mode
+	      pulsar pyenv-mode rainbow-mode restclient-jq reverse-im rust-mode
+	      rust-playground smart-shift spacious-padding speechd-el speed-type
+	      spray string-inflection symbol-overlay tagedit timp treesit-auto
+	      treesit-fold visual-regexp web-beautify web-mode wgrep xeft yaml))
  '(package-vc-selected-packages
    '((curry-mode :url "https://github.com/tmcgilchrist/curry-mode")
-     (md-mode :vc-backend Git :url "https://github.com/yibie/md-mode")
-     (ultra-scroll :vc-backend Git :url
-		   "https://www.github.com/jdtsmith/ultra-scroll")
      (ready-player :vc-backend Git :url
 		   "https://www.github.com/xenodium/ready-player")
      (elisa :vc-backend Git :url "https://github.com/s-kostyaev/elisa")

@@ -12,30 +12,10 @@
 (eval-and-compile
   (defvar network-security-level)
   (defvar gnutls-verify-error)
-  (if (> emacs-major-version 24)
-      (progn
-        (setq network-security-level 'high)
-        (setq gnutls-verify-error t))))
+  (setq network-security-level 'high)
+  (setq gnutls-verify-error t))
 
 (require 'cl-lib)
-(cl-defun my-vc-install (&key url host repo name rev backend)
-  "Install a package from a remote if it's not already installed.
-This is a thin wrapper around `package-vc-install' in order to
-make non-interactive usage more ergonomic.  Takes the following
-named arguments:
-
-- HOST the remote where to get the package (e.g., \"gitlab\").
-
-- REPO should be the name of the repository (e.g.,
-  \"slotThe/arXiv-citation\".
-
-- URL, NAME, REV, and BACKEND are as in `package-vc-install' (which
-  see)."
-  (let* ((uri (or url (format "https://www.%s.com/%s" host repo)))
-         (iname (when name (intern name)))
-         (pac-name (or iname (intern (file-name-base repo)))))
-    (unless (package-installed-p pac-name)
-      (package-vc-install uri rev backend))))
 
 (setopt use-package-always-defer t)
 
@@ -95,15 +75,17 @@ named arguments:
     "Function for setting themes after init."
     (interactive)
     (mapc #'disable-theme custom-enabled-themes)
-    (if (ignore-errors
-	  (string-suffix-p "-dark"
-			   (string-replace "'" "" (car
-						   (process-lines
-						    "gsettings" "get"
-						    "org.gnome.desktop.interface"
-						    "gtk-theme")))))
-	(load-theme my-dark-theme t)
-      (load-theme my-light-theme t)))
+    (let ((dark-p
+	   (if (eq system-type 'darwin)
+	       (eq (frame-parameter nil 'ns-appearance) 'dark)
+	     (ignore-errors
+	       (string-suffix-p "-dark"
+				(string-replace "'" "" (car
+							(process-lines
+							 "gsettings" "get"
+							 "org.gnome.desktop.interface"
+							 "gtk-theme"))))))))
+      (load-theme (if dark-p my-dark-theme my-light-theme) t)))
 
   (defun my-toggle-themes ()
     "Toggle light and dark themes."
@@ -166,52 +148,7 @@ named arguments:
 
   (global-set-key (kbd "<f6>") 'my-toggle-themes)
   (add-hook 'after-init-hook 'my-set-themes)
-  (add-hook 'desktop-after-read-hook 'my-set-themes)
-  ;; (add-hook 'after-init-hook 'my-load-custom-file)
-  )
-
-;; (while (not (eq system-type 'darwin)) ; my-gnome-night-light-light
-;;   (defvar my-gnome-night-light-light-change-callback)
-;;   (require 'dbus)
-;;   (defun my-gnome-night-light-internal-prop-change-listener (_name changed-props _)
-;;     (let* ((prop (car changed-props))
-;; 	   (name (car prop))
-;; 	   (value (car (cadr prop))))
-;;       (when (string-equal name "NightLightActive")
-;; 	(when (functionp my-gnome-night-light-light-change-callback)
-;; 	  (funcall my-gnome-night-light-light-change-callback value)))))
-
-;;   (defun my-gnome-night-light ()
-;;     "Load and enable my-gnome-night-light."
-;;     (dbus-register-signal
-;;      :session
-;;      "org.gnome.SettingsDaemon.Color"
-;;      "/org/gnome/SettingsDaemon/Color"
-;;      "org.freedesktop.DBus.Properties"
-;;      "PropertiesChanged"
-;;      #'my-gnome-night-light-internal-prop-change-listener)
-;;     (let ((value (dbus-get-property
-;; 		  :session
-;; 		  "org.gnome.SettingsDaemon.Color"
-;; 		  "/org/gnome/SettingsDaemon/Color"
-;; 		  "org.gnome.SettingsDaemon.Color"
-;; 		  "NightLightActive")))
-;;       (when (functionp my-gnome-night-light-light-change-callback)
-;; 	(funcall my-gnome-night-light-light-change-callback value))))
-
-;;   (defun my-theme-changer (state)
-;;     "My callback for gnome-night-light.\nChanges theme according to STATE."
-;;     (mapc #'disable-theme custom-enabled-themes)
-;;     (if state
-;; 	(load-theme my-dark-theme t nil)
-;;       (load-theme my-light-theme t nil)))
-
-;;   (setq my-gnome-night-light-light-change-callback 'my-theme-changer)
-;;   (defvar my-gnome-night-light-light-change-callback nil
-;;     "The callback function called on Night Light state change.
-;; It takes one parameter, which is t when the Night Light is active
-;; (e.g.  it's night) and nil when it's day.")
-;;   (my-gnome-night-light))
+  (add-hook 'desktop-after-read-hook 'my-set-themes))
 
 (progn ; my-mac-themes
   (defun my-mac-apply-theme (appearance)
@@ -294,26 +231,20 @@ named arguments:
   (defun my-diminish-modes ()
     "Hide noisy modes from mode line."
     (interactive)
-    (diminish 'org-mode)
-    (diminish 'which-key-mode)
-    (diminish 'elisp-mode)
-    (diminish 'emacs-lisp-mode)
-    (diminish 'symbol-overlay-mode)
-    (diminish 'envrc-mode)
-    (diminish 'outline-indent-minor-mode)
-    (diminish 'outline-minor-mode)
-    (diminish 'eldoc-mode)
-    (diminish 'flymake-mode)
-    (diminish 'auto-revert-mode)
-    (diminish 'hungry-delete-mode)
-    (diminish 'auto-fill-mode)
-    (diminish 'aggressive-indent-mode)
-    (diminish 'with-editor-mode)
-    (diminish 'dtrt-indent-mode)
-    (diminish 'yas-minor-mode)
-    (diminish 'which-key-mode)
-    (diminish 'symbol-overlay-mode)
-    (diminish 'auto-revert-mode))
+    (dolist (mode '(which-key-mode
+		    symbol-overlay-mode
+		    outline-indent-minor-mode
+		    outline-minor-mode
+		    eldoc-mode
+		    flymake-mode
+		    auto-revert-mode
+		    hungry-delete-mode
+		    auto-fill-mode
+		    aggressive-indent-mode
+		    with-editor-mode
+		    dtrt-indent-mode
+		    yas-minor-mode))
+      (diminish mode)))
   (add-hook 'after-init-hook #'my-diminish-modes))
 
 (use-package vc-mode
@@ -355,47 +286,7 @@ named arguments:
   (electric-pair-mode 1)
   (setq sentence-end-double-space nil))
 
-(defun my-toggle-window-split ()
-  "Toggle window split vertically or horizontally."
-  (interactive)
-  (if (=
-       (count-windows)
-       2)
-      (let* ((this-win-buffer (window-buffer))
-             (next-win-buffer (window-buffer
-                               (next-window)))
-             (this-win-edges (window-edges
-                              (selected-window)))
-             (next-win-edges (window-edges
-                              (next-window)))
-             (this-win-2nd (not (and
-                                 (<=
-                                  (car this-win-edges)
-                                  (car next-win-edges))
-                                 (<=
-                                  (cadr this-win-edges)
-                                  (cadr next-win-edges)))))
-             (splitter (if (=
-                            (car this-win-edges)
-                            (car (window-edges
-                                  (next-window))))
-                           'split-window-horizontally 'split-window-vertically)))
-        (delete-other-windows)
-        (let ((first-win (selected-window)))
-          (funcall splitter)
-          (if this-win-2nd
-              (other-window 1))
-          (set-window-buffer
-           (selected-window)
-           this-win-buffer)
-          (set-window-buffer
-           (next-window)
-           next-win-buffer)
-          (select-window first-win)
-          (if this-win-2nd
-              (other-window 1))))))
-
-(bind-key (kbd "C-x t") 'my-toggle-window-split)
+(bind-key (kbd "C-x t") #'window-layout-transpose)
 
 (progn ; exec-path
   (setq exec-path (append
@@ -452,25 +343,6 @@ named arguments:
 		"*.fsproj"                                              ; f#
 		".project"
 		))
-
-(use-package treesit-auto
-  :init
-  (my-vc-install :name "treesit-auto" :host "github" :repo "renzmann/treesit-auto")
-  :disabled t
-  :demand t
-  :config
-  (defun my-install-language-grammar (lang)
-    (when (not (file-exists-p
-		(expand-file-name
-		 (format "tree-sitter/libtree-sitter-%s.so" lang)
-		 user-emacs-directory)))
-      (treesit-install-language-grammar lang)))
-
-  (mapc 'my-install-language-grammar
-	'(go gomod elisp c cpp js python rust markdown typescript tsx yaml make
-	     json csharp css cmake html bash haskell))
-
-  (treesit-auto-install-all))
 
 (progn ; go
   (progn
@@ -538,7 +410,6 @@ func main() {
   (use-package go-ts-mode
     :defines (go-ts-mode-map)
     :functions (my-make
-		symbol-overlay-mode
 		flymake-start
 		my-go-mode-hook
 		my-go-test-project)
@@ -549,12 +420,6 @@ func main() {
             (concat
              (getenv "HOME")
              "/go"))
-    (setenv "PATH"
-            (concat
-             (getenv "PATH")
-             ":/usr/local/bin:"
-             (getenv "GOPATH")
-             "/bin"))
     (when (eq system-type 'darwin)
       (setenv "GOROOT"
               (string-trim
@@ -570,7 +435,6 @@ With prefix ARG, prompt for the test command."
 	(compile (if arg (read-shell-command "Go test command: " cmd) cmd))))
     (defun my-go-mode-hook ()
       "Setup for go."
-      (symbol-overlay-mode -1)
       (eglot-ensure)
       (flymake-start t))
     (keymap-set go-ts-mode-map "C-c C-c" #'my-make)
@@ -621,49 +485,12 @@ With prefix ARG, prompt for the test command."
 (use-package dumb-jump
   :hook ((xref-backend-functions . dumb-jump-xref-activate)))
 
-(use-package browse-url
-  :disabled t
-  :preface
-  (defun my-browse-url-chromium-wayland (url &optional _ignored)
-    "Pass the specified URL to the \"chromium\" command.
-The optional argument IGNORED is not used."
-    (interactive (if (fboundp 'browse-url-interactive-arg)
-		     (browse-url-interactive-arg "URL: ")))
-    (let ((cmd
-           (concat
-            "DISPLAY=:0 HOME=" (getenv "HOME")
-            " PATH=" (getenv "PATH")
-            " XAUTHORITY=" (getenv "XAUTHORITY")
-            " WAYLAND_DISPLAY=" (getenv "WAYLAND_DISPLAY")
-            " USER=" (getenv "USER")
-            " GDK_BACKEND=x11 /usr/bin/setsid -w chromium " url)))
-      (start-process-shell-command "browser" "*chromium-open-url*" cmd)))
-
-  (setq browse-url-browser-function 'my-browse-url-chromium-wayland))
-
 (use-package my-open-multiple-files
   :hook ((window-setup-hook . delete-other-windows)))
 
 (use-package pkgbuild-mode
   :when (file-exists-p "/etc/pacman.conf")
   :mode ("/PKGBUILD$"))
-
-(use-package poly-markdown
-  :disabled t
-  :mode ("\\.text\\'"
-         ("\\.md$" . poly-gfm-mode)
-         "\\.markdown$"))
-
-(use-package md-mode
-  :disabled t
-  :mode ("\\.text\\'"
-	 ("\\.md$" . md-mode)
-	 "\\.markdown$"))
-
-(use-package emmet-mode
-  :disabled t
-  :hook (sgml-mode-hook web-mode-hook rjsx-mode css-mode-hook)
-  (setq emmet-move-cursor-between-quotes t))
 
 (use-package avy
   :commands avy-isearch
@@ -673,14 +500,7 @@ The optional argument IGNORED is not used."
   :config
   (define-key isearch-mode-map (kbd "C-'") #'avy-isearch))
 
-
-(use-package expand-region
-  :preface
-  (key-chord-define-global "zj" 'er/expand-region)
-  (key-chord-define-global "zk" 'er/contract-region))
-
-(use-package expandreg
-  :disabled
+(use-package expreg
   :preface
   (key-chord-define-global "zj" 'expreg-expand)
   (key-chord-define-global "zk" 'expreg-contract))
@@ -742,16 +562,8 @@ The optional argument IGNORED is not used."
 
 (use-package yasnippet
   :defines (yas-inhibit-overlay-modification-protection)
-  :commands yas-global-mode
-  ;; :bind (([tab]
-  ;;         . tab-indent-or-complete)
-  ;;        ("TAB" . tab-indent-or-complete))
   :config
-  (setq yas-inhibit-overlay-modification-protection t)
-  (run-with-idle-timer 3 nil #'require 'yasnippet nil t)
-  (with-eval-after-load 'yasnippet
-    (progn
-      (yas-global-mode 1))))
+  (setq yas-inhibit-overlay-modification-protection t))
 
 (setopt x-hyper-keysym 'meta
 	mac-option-modifier 'super
@@ -775,9 +587,6 @@ The optional argument IGNORED is not used."
   (setq mouse-drag-copy-region t)
   :config
   (xterm-mouse-mode t))
-
-(use-package imenu
-  :bind (("M-i" . imenu)))
 
 (use-package magit
   :commands diff-refine-hunk
@@ -807,9 +616,6 @@ The optional argument IGNORED is not used."
   :hook ((markdown-mode-hook . pandoc-mode)
          (pandoc-mode-hook . pandoc-load-default-settings)))
 
-(use-package open-urls
-  :bind (("C-x u" . link-hint-open-multiple-links)))
-
 (use-package xml-mode
   :mode (("\\.xsd\\'" . xml-mode)
          ("\\.xslt\\'" . xml-mode)))
@@ -821,14 +627,6 @@ The optional argument IGNORED is not used."
   (run-with-idle-timer 0.5 nil #'require 'hungry-delete nil t)
   (with-eval-after-load 'hungry-delete
     (global-hungry-delete-mode)))
-
-(use-package ace-link
-  :disabled t
-  :functions ace-link-setup-default
-  :preface
-  (run-with-idle-timer 0.1 nil #'require 'ace-link nil t)
-  (with-eval-after-load 'ace-link
-    (ace-link-setup-default)))
 
 (use-package which-key
   :commands which-key-mode
@@ -853,11 +651,7 @@ The optional argument IGNORED is not used."
 (use-package symbol-overlay
   :commands symbol-overlay-mode
   :config
-  (run-with-idle-timer 2 nil #'require 'symbol-overlay nil t)
-  (with-eval-after-load 'symbol-overlay
-    (setq-default symbol-overlay-temp-in-scope t)
-    (add-hook 'prog-mode-hook #'symbol-overlay-mode)
-    (add-hook 'emacs-lisp-mode-hook #'symbol-overlay-mode)))
+  (setq-default symbol-overlay-temp-in-scope t))
 
 (use-package reverse-im
   :commands (reverse-im-add-input-method reverse-im-mode)
@@ -884,12 +678,6 @@ The optional argument IGNORED is not used."
 
 (use-package pass
   :commands pass)
-
-(use-package dash
-  :commands global-dash-fontify-mode
-  :after t
-  :config
-  (global-dash-fontify-mode t))
 
 (use-package grep
   :bind* (("C-c C-s" . my-lgrep))
@@ -1015,7 +803,6 @@ If the current buffer is not visiting a file, prompt for a file name."
   :hook ((after-init-hook . my-go-home)))
 
 (use-package so-long
-  :when (>= emacs-major-version 27)
   :hook ((after-init-hook . global-so-long-mode))
   :preface
   (setq bidi-paragraph-direction 'left-to-right)
@@ -1104,18 +891,6 @@ If the current buffer is not visiting a file, prompt for a file name."
 (use-package consult
   :preface
   (setq completion-in-region-function 'consult-completion-in-region)
-
-  (defun my-consult-project-rg ()
-    (interactive)
-    (let ((xref-search-program 'ripgrep)
-          (xref-show-xrefs-function 'xref--show-defs-minibuffer))
-      (call-interactively 'project-find-regexp)))
-
-  (defun my-advices-inhibit-if-non-essential (oldfun &rest args)
-    "An around advice that inhibit OLDFUN if `non-essential' is non-nil."
-    (unless non-essential
-      (apply oldfun args)))
-  
   :bind (("C-x b" . consult-buffer)
          ("M-i" . consult-imenu)
          ("M-y" . consult-yank-pop)))
@@ -1124,13 +899,6 @@ If the current buffer is not visiting a file, prompt for a file name."
   :commands marginalia-mode
   :init
   (marginalia-mode +1))
-
-(use-package embark
-  :disabled t
-  :bind ((minibuffer-local-completion-map
-          ("M-o" . embark-act-noexit)
-          ("C-o" . embark-act)
-          ("M-r" . embark-become))))
 
 
 (setq read-process-output-max (* 1024 1024))
@@ -1166,13 +934,12 @@ If the current buffer is not visiting a file, prompt for a file name."
   (advice-add 'indent-region :around #'my-suppress-messages))
 
 (use-package savehist
-  :hook (after-init-hook-hook)
-  :config
-  (with-eval-after-load 'savehist
-    (setq savehist-file "~/.emacs.d/savehist")
-    (setq history-length 1000)
-    (setq history-delete-duplicates t)
-    (setq savehist-save-minibuffer-history t)))
+  :init
+  (setq savehist-file "~/.emacs.d/savehist"
+	history-length 1000
+	history-delete-duplicates t
+	savehist-save-minibuffer-history t)
+  (savehist-mode 1))
 
 (use-package saveplace
   :preface
@@ -1194,16 +961,17 @@ If the current buffer is not visiting a file, prompt for a file name."
 (progn ; my-make
   (defun my--make-target-list (makefile)
     "Return the target list for MAKEFILE by parsing it."
-    (let (targets)
+    (let ((go-p (eq major-mode 'go-ts-mode))
+	  targets)
       (with-temp-buffer
 	(insert-file-contents makefile)
 	(goto-char (point-min))
 	(while (re-search-forward "^\\([^: \n]+\\) *:\\(?: \\|$\\)" nil t)
 	  (let ((str (match-string 1)))
 	    (unless (string-match "^\\." str)
-	      (push str targets))))
-	(when (eq major-mode 'go-ts-mode)
-	  (push "go build" targets)))
+	      (push str targets)))))
+      (when go-p
+	(push "go build" targets))
       (nreverse targets)))
 
   (setopt compilation-scroll-output 'first-error)
@@ -1240,50 +1008,6 @@ Select it interactively otherwise."
                 :keymap 'smerge-basic-map
                 :show-funs '(smerge-next smerge-prev)
                 :transient t))
-
-(use-package imaxima
-  :disabled t
-  :init (require 'cl)
-  :commands (imaxima))
-
-(use-package frimacs
-  :disabled t
-  :preface
-  (defun my-setup-frimacs ()
-    "Setup frimacs."
-    (aggressive-indent-mode -1))
-
-  (setq frimacs-process-enable-pretty-print t)
-  (setq frimacs-process-embed-gnu-draw t)
-  (setq frimacs-process-show-svg t)
-  :hook ((frimacs-process-mode-hook . my-setup-frimacs)))
-
-;;; doesn't work on mac, see https://github.com/tecosaur/screenshot/issues/13
-;; (progn ; my-screenshots
-;;   (defun my-screenshot-svg ()
-;;     "Save a screenshot of the current frame as an SVG image.
-;; Saves to a temp file."
-;;     (interactive)
-;;     (require 'dired)
-;;     (let* ((filename (make-temp-file "Emacs" nil ".svg"))
-;; 	   (data (x-export-frames nil 'svg)))
-;;       (with-temp-file filename
-;;         (insert data))
-;;       (dired-rename-file filename (expand-file-name (file-name-nondirectory filename)
-;; 						    (expand-file-name "~/Pictures")) 1)))
-;;   (defun my-screenshot-png ()
-;;     "Save a screenshot of the current frame as an PNG image.
-;; Saves to a temp file."
-;;     (interactive)
-;;     (require 'dired)
-;;     (let* ((filename (make-temp-file "Emacs" nil ".png"))
-;; 	   (data (x-export-frames nil 'png)))
-;;       (with-temp-file filename
-;;         (insert data))
-;;       (dired-rename-file filename
-;; 			 (expand-file-name (file-name-nondirectory filename)
-;; 					   (expand-file-name "~/Pictures"))
-;; 			 1))))
 
 (use-package nov
   :commands spray-mode
@@ -1323,36 +1047,7 @@ Select it interactively otherwise."
   (add-hook 'nov-mode-hook 'visual-fill-column-mode)
 
   :config
-  (use-package justify-kp
-    :init
-    (my-vc-install :name "justify-kp" :host "github" :repo "Fuco1/justify-kp"))
-  (setq nov-text-width t)
-
-  (defun my-nov-window-configuration-change-hook ()
-    ;; (my-nov-post-html-render-hook)
-    (remove-hook 'window-configuration-change-hook
-                 'my-nov-window-configuration-change-hook
-                 t))
-
-  ;; (defun my-nov-post-html-render-hook ()
-  ;;   (if (get-buffer-window)
-  ;;       (let ((max-width (pj-line-width))
-  ;;             buffer-read-only)
-  ;;         (save-excursion
-  ;;           (goto-char (point-min))
-  ;;           (while (not (eobp))
-  ;;             (when (not (looking-at "^[[:space:]]*$"))
-  ;;               (goto-char (line-end-position))
-  ;;               (when (> (shr-pixel-column) max-width)
-  ;;                 (goto-char (line-beginning-position))
-  ;;                 (pj-justify)))
-  ;;             (forward-line 1))))
-  ;;     (add-hook 'window-configuration-change-hook
-  ;;               'my-nov-window-configuration-change-hook
-  ;;               nil t)))
-
-  ;; (add-hook 'nov-post-html-render-hook 'my-nov-post-html-render-hook)
-  )
+  (setq nov-text-width t))
 
 (use-package fsharp-mode
   :hook ((fsharp-mode-hook . eglot-ensure)
@@ -1370,39 +1065,6 @@ Select it interactively otherwise."
 (use-package csharp-mode
   :hook ((csharp-mode-hook . eglot-ensure)
 	 (csharp-mode-hook . my-set-fsharp-compile-command)))
-
-(use-package dotnet
-  :disabled t
-  :preface
-  (add-hook 'csharp-mode-hook 'dotnet-mode)
-  (add-hook 'fsharp-mode-hook 'dotnet-mode)
-
-  (require 'project)
-  (require 'cl-lib)
-
-  (defun my-locate-dominating-file-regexp (regexp &optional directory)
-    "Locate dominating file with REGEXP in DIRECTORY."
-    (locate-dominating-file
-     (or directory default-directory)
-     (lambda (dir)
-       (cl-first
-	(cl-remove-if-not
-	 (lambda (name) (string-match regexp name))
-	 (directory-files dir))))))
-  
-  (defun my-try-dotnet (dir)
-    "Find dotnet project root for DIR."
-    (or
-     (my-locate-dominating-file-regexp "\.sln$" dir)
-     (my-locate-dominating-file-regexp "\..proj" dir)))
-
-  (defun my-dotnet-project ()
-    "Enable alternative project root find function."
-    (setq-local project-find-functions
-		(list #'my-try-dotnet #'project-try-vc)))
-
-  (add-hook 'csharp-mode-hook 'my-dotnet-project)
-  (add-hook 'fsharp-mode-hook 'my-dotnet-project))
 
 ;;; Ocaml
 
@@ -1436,29 +1098,6 @@ Select it interactively otherwise."
 	      (my-opam-env)
 	      (eglot-ensure)))
 
-(use-package tuareg-mode
-  :disabled t
-  :preface
-  (let ((opam-share (ignore-errors (car (process-lines "opam" "var" "share")))))
-    (when (and opam-share (file-directory-p opam-share))
-      (add-to-list 'load-path (expand-file-name "emacs/site-lisp" opam-share))
-      (autoload 'tuareg-mode "tuareg" nil t nil)
-      (autoload 'merlin-mode "merlin" "Merlin mode" t)
-      ;; Automatically start it in OCaml buffers
-      (setq auto-mode-alist
-	    (append '(("\\.ml[ily]?$" . tuareg-mode)
-		      ("\\.topml$" . tuareg-mode))
-		    auto-mode-alist))))
-
-  (add-hook 'tuareg-mode-hook
-	    #'(lambda ()
-		(set (make-local-variable 'compile-command)
-		     (concat "dune build"))
-		(set (make-local-variable 'compilation-read-command)
-		     nil)
-		(my-opam-env)
-		(eglot-ensure))))
-
 (use-package curry-mode
   :vc (:url "https://github.com/tmcgilchrist/curry-mode" :rev :newest)
   :preface (add-hook 'curry-mode-hook #'eglot-ensure))
@@ -1490,11 +1129,10 @@ Select it interactively otherwise."
   (bind-key (kbd "RET") 'denote xeft-mode-map))
 
 (use-package consult-dash
+  :vc (:url "https://codeberg.org/ravi/consult-dash.git")
   :commands dash-docs-activate-docset
   :bind
   (("M-s d" . consult-dash))
-  :init
-  (my-vc-install :name "consult-dash" :url "https://codeberg.org/ravi/consult-dash.git")
   :config
   (dash-docs-activate-docset "Go")
   (dash-docs-activate-docset "NET Framework"))
@@ -1514,19 +1152,8 @@ Select it interactively otherwise."
   :init
   (pulsar-global-mode))
 
-(when (and (boundp pixel-scroll-precision-mode)
-	   ;; (not (eq system-type 'darwin))
-	   )
+(when (boundp 'pixel-scroll-precision-mode)
   (pixel-scroll-precision-mode +1))
-
-(use-package ultra-scroll
-  :preface
-  (my-vc-install :name "ultra-scroll" :host "github" :repo "jdtsmith/ultra-scroll")
-  :init
-  (setq scroll-conservatively 101 ; important!
-        scroll-margin 0)
-  :config
-  (ultra-scroll-mode 1))
 
 (use-package narrow
   :bind (("C-x n n" . my-narrow-dwim))
@@ -1685,41 +1312,6 @@ Select it interactively otherwise."
       (display-buffer new-buffer)))
   (ellama-tools-enable-all))
 
-;; (use-package mcp
-;;   :demand t
-;;   :custom
-;;   (mcp-hub-servers
-;;    `(;; ("ddg" . (:command "uvx"
-;;      ;; 			:args
-;;      ;; 			("duckduckgo-mcp-server")))
-;;      ("motherduck" . (:command "uvx"
-;; 			       :args
-;; 			       ("mcp-server-motherduck" "--read-write" "--db-path" ":memory:")))
-;;      ;; see https://github.com/zerocore-ai/microsandbox/blob/main/MCP.md
-;;      ;; to start server call this command:
-;;      ;; msb server start --dev
-;;      ;; ("microsandbox" . (:url "http://localhost:5555/mcp"))
-;;      ;; ("run-python" . (:command "uvx"
-;;      ;; 			       :args
-;;      ;; 			       ("mcp-run-python" "stdio")))
-;;      ("pyodide" . (:command "npx"
-;; 			    :args
-;; 			    ("-y" "mcp-pyodide")))
-;;      ("textweb" . (:command "npx"
-;; 			    :args
-;; 			    ("-y" "--package" "textweb" "-c" "textweb-mcp")))))
-;;   :config
-;;   (require 'mcp-hub)
-;;   (mcp-hub-start-all-server
-;;    (lambda ()
-;;      (let ((tools (mcp-hub-get-all-tool :asyncp t :categoryp t)))
-;;        (mapcar #'(lambda (tool)
-;; 		   (apply #'ellama-tools-define-tool
-;; 			  (list tool)))
-;; 	       tools)
-;;        (ellama-tools-enable-all)
-;;        nil))))
-
 (use-package elisa
   :init
   (add-to-list 'ellama-provider-list 'elisa-chat-provider)
@@ -1764,7 +1356,7 @@ Select it interactively otherwise."
   :custom
   (outline-indent-ellipsis " ▼ ")
   :config
-  (define-global-minor-mode
+  (define-globalized-minor-mode
     my-global-outline-indent-minor-mode
     outline-indent-minor-mode
     (lambda () (outline-indent-minor-mode 1)))
@@ -1792,55 +1384,6 @@ Select it interactively otherwise."
   :config
   ;; Use n for next etc. in REPL
   (setq dape-repl-use-shorthand t)
-
-  ;; (setq treesit-go-tests-query
-  ;; 	(treesit-query-compile
-  ;; 	 'go
-  ;;        '((function_declaration
-  ;;           name: (identifier) @testname
-  ;;           parameters: (parameter_list
-  ;; 			 :anchor (parameter_declaration type: (pointer_type) @type :anchor))
-  ;;           (:match "*testing.\\(T\\|M\\)" @type) (:match "^Test.+$" @testname)) @parent)))
-  ;; (defun my-query-go-test-nodes ()
-  ;;   (when (treesit-ready-p 'go)
-  ;;     (treesit-query-capture (treesit-buffer-root-node) treesit-go-tests-query)))
-
-  ;; (defun my-completing-read-go-tests ()
-  ;;   (let* ((test-matches (my-query-go-test-nodes))
-  ;;          (test-name-matches
-  ;; 	    (cl-remove-if-not (lambda (match) (eq (car match) 'testname)) test-matches))
-  ;;          (test-names
-  ;; 	    (mapcar (lambda (match) (treesit-node-text (cdr match))) test-name-matches)))
-  ;;     (completing-read "Test:" test-names nil t)))
-
-
-  ;; (defun my-dape--select-go-test-args ()
-  ;;   (when-let* ((test-name (my-completing-read-go-tests))
-  ;;               (test-regexp (concat "^" test-name "$")))
-  ;;     (if test-name
-  ;;         `["-test.run" ,test-regexp]
-  ;;       (error "No test selected"))))
-
-  ;; (defun my-file-relative-dir ()
-  ;;   "Return the file directory relative to dape's cwd. This is used by Delve debugger."
-  ;;   (concat "./" (file-relative-name default-directory (funcall dape-cwd-fn))))
-
-  ;; ;; inside your dape-config
-  ;; (add-to-list 'dape-configs
-  ;;              `(delve-test
-  ;;                modes (go-mode go-ts-mode)
-  ;;                command "dlv"
-  ;;                command-cwd dape-cwd-fn
-  ;;                command-args ("dap" "--listen" "127.0.0.1:55878")
-  ;;                host "127.0.0.1"
-  ;;                port 55878
-  ;;                :type "go"
-  ;;                :name "debug test"
-  ;;                :request "launch"
-  ;;                :mode "test"
-  ;;                :cwd dape-cwd-fn
-  ;;                :program my-file-relative-dir
-  ;;                :args my-dape--select-go-test-args))
 
   (defun go-func-name-at-point ()
     (interactive)
@@ -1939,25 +1482,14 @@ This is used by Delve debugger."
   :init
   (spacious-padding-mode t))
 
-(use-package breadcrumb
-  :disabled t
-  :commands breadcrumb-mode
-  :demand t
-  :init
-  (breadcrumb-mode))
-
-(use-package python-mode
+(use-package python
   :defines (python-mode-map python-ts-mode-map)
   :preface
   (add-hook 'python-mode-hook #'eglot-ensure)
   (add-hook 'python-ts-mode-hook #'eglot-ensure)
-  (with-eval-after-load "python"
-    (bind-key
-     (kbd "C-c C-c")
-     #'my-make python-ts-mode-map)
-    (bind-key
-     (kbd "C-c C-c")
-     #'my-make python-mode-map)))
+  :config
+  (bind-key (kbd "C-c C-c") #'my-make python-ts-mode-map)
+  (bind-key (kbd "C-c C-c") #'my-make python-mode-map))
 
 (require 'ob-python)
 (setopt org-babel-default-header-args:python '((:results . "output")))
@@ -2025,11 +1557,6 @@ This is used by Delve debugger."
 
 (defclass eglot-sqls (eglot-lsp-server) ())
 (add-to-list 'eglot-server-programs '(sql-mode . (eglot-sqls "sqls")))
-
-;; (defclass eglot-mpls (eglot-lsp-server) ())
-;; (add-to-list 'eglot-server-programs '(markdown-mode . (eglot-mpls "mpls")))
-
-;; (add-hook 'markdown-mode-hook #'eglot-ensure)
 
 (cl-defmethod eglot-execute
   :around

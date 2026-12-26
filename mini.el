@@ -335,7 +335,7 @@ With prefix ARG, prompt for the test command."
 
 (global-set-key (kbd "C-c C-s") 'rgrep)
 
-(when (boundp pixel-scroll-precision-mode)
+(when (boundp 'pixel-scroll-precision-mode)
   (pixel-scroll-precision-mode +1))
 
 (setq-default mode-line-format
@@ -462,13 +462,12 @@ With prefix ARG, prompt for the test command."
 		))
 
 (use-package savehist
-  :hook (after-init-hook-hook)
-  :config
-  (with-eval-after-load 'savehist
-    (setq savehist-file "~/.emacs.d/savehist")
-    (setq history-length 1000)
-    (setq history-delete-duplicates t)
-    (setq savehist-save-minibuffer-history t)))
+  :init
+  (setq savehist-file "~/.emacs.d/savehist"
+        history-length 1000
+        history-delete-duplicates t
+        savehist-save-minibuffer-history t)
+  (savehist-mode 1))
 
 (use-package saveplace
   :preface
