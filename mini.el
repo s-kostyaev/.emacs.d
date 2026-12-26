@@ -183,10 +183,16 @@ Select it interactively otherwise."
                                 (read-directory-name "select directory ")
                               (if project (project-root project)
                                 default-directory)))
-         (makefile (expand-file-name "Makefile" default-directory))
-         (targets (my--make-target-list makefile))
-         (target (completing-read "make " targets)))
-    (compile (format "make %s" target))))
+         (makefile (expand-file-name "Makefile" default-directory)))
+    (if (file-exists-p makefile)
+        (let* ((targets (my--make-target-list makefile))
+               (target (completing-read "make " targets)))
+          (compile (format "make %s" target)))
+      (compile (if (and (buffer-file-name)
+                        (string= (file-name-nondirectory (buffer-file-name))
+                                 "snippet.go"))
+                   "go run snippet.go"
+                 "go build ./...")))))
 
 (defun my-isearch-next (arg)
   "Isearch symbol at point or next isearch history item."
@@ -234,17 +240,49 @@ Select it interactively otherwise."
       '(go gomod elisp c cpp js python rust markdown typescript tsx yaml make
 	   json csharp css cmake html bash haskell))
 
-(add-hook 'go-ts-mode-hook 'eglot-ensure)
-(with-eval-after-load 'go-ts-mode
-  (add-to-list 'load-path (expand-file-name "~/elisp/go-gen-test"))
-  (require 'go-gen-test)
-  (progn
-    (define-key go-ts-mode-map (kbd "C-c C-c") 'my-make)
-    (define-key go-ts-mode-map (kbd "C-c C-t") (lambda ()
-						 (interactive)
-						 (compile "go test .")))
-    (define-key go-ts-mode-map (kbd "C-c g") 'go-gen-test-dwim)))
-(require 'go-ts-mode)
+(with-eval-after-load 'org-src
+  (add-to-list 'org-src-lang-modes '("go" . go-ts)))
+
+(use-package go-ts-mode
+  :defer t
+  :defines (go-ts-mode-map)
+  :functions (my-make
+	      flymake-start
+	      my-go-mode-hook
+	      my-go-test-project)
+  :init
+  (add-to-list 'major-mode-remap-alist '(go-mode . go-ts-mode))
+  :config
+  (setenv "GOPATH"
+          (concat
+           (getenv "HOME")
+           "/go"))
+  (setenv "PATH"
+          (concat
+           (getenv "PATH")
+           ":/usr/local/bin:"
+           (getenv "GOPATH")
+           "/bin"))
+  (when (eq system-type 'darwin)
+    (setenv "GOROOT"
+            (string-trim
+             (shell-command-to-string "/opt/homebrew/bin/go env GOROOT"))))
+  (defun my-go-test-project (&optional arg)
+    "Run all Go unit tests in the current project.
+With prefix ARG, prompt for the test command."
+    (interactive "P")
+    (let ((default-directory (if-let* ((proj (project-current)))
+				 (project-root proj)
+			       default-directory))
+	  (cmd "go test -v ./..."))
+      (compile (if arg (read-shell-command "Go test command: " cmd) cmd))))
+  (defun my-go-mode-hook ()
+    "Setup for go."
+    (eglot-ensure)
+    (flymake-start t))
+  (keymap-set go-ts-mode-map "C-c C-c" #'my-make)
+  (keymap-set go-ts-mode-map "C-c C-t a" #'my-go-test-project)
+  (add-hook 'go-ts-mode-hook #'my-go-mode-hook))
 
 (defun my-go-playground ()
   "Create go snippet for play around."
@@ -252,8 +290,10 @@ Select it interactively otherwise."
   (let* ((dir (expand-file-name
 	       (concat "at-" (format-time-string "%Y-%m-%d-%H%M%S")) "~/go/src/playground/"))
 	 (file (expand-file-name "snippet.go" dir)))
-    (dired-create-directory dir)
-    (dired-copy-file (expand-file-name "~/.emacs.d/snippet.go") file t)
+    (make-directory dir t)
+    (let ((default-directory dir))
+      (call-process "go" nil nil nil "mod" "init" (file-name-nondirectory dir)))
+    (copy-file (expand-file-name "~/.emacs.d/snippet.go") file t)
     (find-file file)
     (local-set-key (kbd "C-<return>") (lambda () (interactive)
 					(compile "go run snippet.go")))))
@@ -364,11 +404,15 @@ Select it interactively otherwise."
 (add-hook 'after-revert-hook 'my-update-vc-mode)
 (add-hook 'after-find-file 'my-update-vc-mode)
 
+(setq-default eglot-workspace-configuration '((:gopls :usePlaceholders t :staticcheck t :completeUnimported t)))
 (setq-default eglot-confirm-server-initiated-edits nil)
 (eval-after-load 'eglot
   (lambda nil
-    (defun my-eglot-organize-imports () (interactive)
-	   (eglot-code-actions nil nil "source.organizeImports" t))
+    (defun my-eglot-organize-imports ()
+      (interactive)
+      (ignore-errors
+	(when (equal 1 (length (eglot-code-actions nil nil "source.organizeImports" nil)))
+	  (eglot-code-actions (point) nil "source.organizeImports" t))))
     (defun my-eglot-setup ()
       (interactive)
       (add-hook 'before-save-hook 'my-eglot-organize-imports nil t)

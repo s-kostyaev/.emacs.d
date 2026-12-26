@@ -472,10 +472,6 @@ named arguments:
 
   (treesit-auto-install-all))
 
-(use-package go-mode
-  :init
-  (add-hook 'go-mode-hook 'go-ts-mode))
-
 (progn ; go
   (progn
     (require 'time-stamp)
@@ -526,23 +522,7 @@ func main() {
 		(delete-directory (file-name-directory (buffer-file-name)) t t)
 		(kill-buffer)))
 	(message "Won't delete this! Because %s is not under the path %s. Remove the snippet manually!"
-		 (buffer-file-name) "~/go/src/playground")))
-    (defun my-extract-go-module-name ()
-      (let* ((go-mod-file (expand-file-name
-			   "go.mod"
-			   (if (project-current)
-			       (project-root (project-current))
-			     default-directory)))
-	     (name
-	      (with-temp-buffer
-		(find-file-noselect-1 (current-buffer) go-mod-file t t go-mod-file 2)
-		(string-remove-prefix "module "
-				      (buffer-substring-no-properties (point-min)
-								      (progn
-									(goto-char (point-min))
-									(end-of-line)
-									(point)))))))
-	name)))
+		 (buffer-file-name) "~/go/src/playground"))))
   (defun my-convert-go-time-ext ()
     "Convert go time ext to datetime."
     (interactive)
@@ -556,76 +536,46 @@ func main() {
 		 (encode-time '(0 0 0 1 1 1 nil nil nil)))))))))
 
   (use-package go-ts-mode
-    :functions (go-test-current-project
-		go-goto-imports
-		my-go-test
-		go-tag-add
-		go-tag-remove
-		go-gen-test-dwim
+    :defines (go-ts-mode-map)
+    :functions (my-make
 		symbol-overlay-mode
 		flymake-start
-		my-go-mode-hook)
-    :mode ("\\.go\\'"
-	   ("go.mod$" . go-mod-ts-mode))
+		my-go-mode-hook
+		my-go-test-project)
+    :init
+    (add-to-list 'major-mode-remap-alist '(go-mode . go-ts-mode))
     :config
-    (with-eval-after-load 'go-ts-mode
-      (progn
-        (setenv "GOPATH"
-                (concat
-                 (getenv "HOME")
-                 "/go"))
-        (setenv "PATH"
-                (concat
-                 (getenv "PATH")
-                 ":/usr/local/bin:"
-                 (getenv "GOPATH")
-                 "/bin"))
-        (defun my-go-mode-hook ()
-	  "Setup for go."
-	  (if (eq system-type 'darwin)
-	      (setenv "GOROOT"
-		      (string-trim
-		       (shell-command-to-string "/opt/homebrew/bin/go env GOROOT"))))
-	  (require 'go-impl)
-	  (require 'gotest)
-	  (defun my-go-test (arg)
-	    (interactive "P")
-	    (if arg
-                (pcase (completing-read "go test "
-                                        '("current project" "current directory"))
-		  ("current project"
-		   (let ((default-directory (project-root
-					     (project-current)))
-                         (current-prefix-arg nil))
-		     (go-test-current-project)))
-		  (_
-		   (go-test-current-project)))
-	      (go-test-current-project)))
-
-	  (setopt go-tag-args (list "-transform" "snakecase"))
-	  (local-set-key
-	   (kbd "C-c i")
-	   #'go-goto-imports)
-	  (local-set-key
-	   (kbd "C-c C-t")
-	   #'my-go-test)
-	  (local-set-key
-	   (kbd "C-c t")
-	   #'go-tag-add)
-	  (local-set-key
-	   (kbd "C-c T")
-	   #'go-tag-remove)
-	  (local-set-key
-	   (kbd "C-c g")
-	   #'go-gen-test-dwim)
-	  (local-set-key
-	   (kbd "C-c C-c")
-	   #'my-make)
-	  (symbol-overlay-mode -1)
-	  (eglot-ensure)
-	  (flymake-start t))
-
-        (add-hook 'go-ts-mode-hook #'my-go-mode-hook)))))
+    (setenv "GOPATH"
+            (concat
+             (getenv "HOME")
+             "/go"))
+    (setenv "PATH"
+            (concat
+             (getenv "PATH")
+             ":/usr/local/bin:"
+             (getenv "GOPATH")
+             "/bin"))
+    (when (eq system-type 'darwin)
+      (setenv "GOROOT"
+              (string-trim
+               (shell-command-to-string "/opt/homebrew/bin/go env GOROOT"))))
+    (defun my-go-test-project (&optional arg)
+      "Run all Go unit tests in the current project.
+With prefix ARG, prompt for the test command."
+      (interactive "P")
+      (let ((default-directory (if-let* ((proj (project-current)))
+				   (project-root proj)
+				 default-directory))
+	    (cmd "go test -v ./..."))
+	(compile (if arg (read-shell-command "Go test command: " cmd) cmd))))
+    (defun my-go-mode-hook ()
+      "Setup for go."
+      (symbol-overlay-mode -1)
+      (eglot-ensure)
+      (flymake-start t))
+    (keymap-set go-ts-mode-map "C-c C-c" #'my-make)
+    (keymap-set go-ts-mode-map "C-c C-t a" #'my-go-test-project)
+    (add-hook 'go-ts-mode-hook #'my-go-mode-hook)))
 
 (setq make-backup-files nil
       text-mode-hook 'turn-on-auto-fill)
@@ -1252,8 +1202,7 @@ If the current buffer is not visiting a file, prompt for a file name."
 	  (let ((str (match-string 1)))
 	    (unless (string-match "^\\." str)
 	      (push str targets))))
-	(when (or (eq major-mode 'go-mode)
-		  (eq major-mode 'go-ts-mode))
+	(when (eq major-mode 'go-ts-mode)
 	  (push "go build" targets)))
       (nreverse targets)))
 
@@ -1942,7 +1891,7 @@ This is used by Delve debugger."
   ;; inside your dape-config
   (add-to-list 'dape-configs
                `(delve
-                 modes (go-mode go-ts-mode)
+                 modes (go-ts-mode)
                  command "dlv"
                  command-cwd dape-cwd-fn
                  command-args ("dap" "--listen" "127.0.0.1:55878")
@@ -1958,7 +1907,7 @@ This is used by Delve debugger."
 
   (add-to-list 'dape-configs
                `(delve-attach
-                 modes (go-mode go-ts-mode)
+                 modes (go-ts-mode)
                  command "dlv"
                  command-cwd dape-cwd-fn
                  command-args my-dlv-attach-args
@@ -1973,7 +1922,7 @@ This is used by Delve debugger."
 
   (add-to-list 'dape-configs
                `(delve-remote
-                 modes (go-mode go-ts-mode)
+                 modes (go-ts-mode)
                  command "dlv"
                  command-cwd dape-cwd-fn
                  command-args my-dlv-remote-args
