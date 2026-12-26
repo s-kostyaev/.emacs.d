@@ -1631,6 +1631,8 @@ Select it interactively otherwise."
   (setopt ellama-session-auto-compact-token-threshold 80000)
   (setopt ellama-session-auto-compact-keep-last-turns 1)
   (setopt ellama-display-session-buffer-on-generation nil)
+  (setopt ellama-chat-display-action-function #'display-buffer-same-window)
+  (setopt ellama-instant-display-action-function #'display-buffer-same-window)
   ;; Let clean calls run without repetitive prompts.
   (setopt ellama-tools-allow-all t)
   (setopt ellama-tools-use-srt t)
@@ -1656,6 +1658,11 @@ Select it interactively otherwise."
 	       '("oq" . local-reversible))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
 	       '("texiq" . local-reversible))
+  (add-to-list 'llm-models (make-llm-model
+			    :name "Inkling 2 Mini" :symbol 'inkling-2-mini
+			    :capabilities '(generation tool-use image-input json-response reasoning free-software)
+			    :context-length 131000
+			    :regex "inkling-2-mini"))
   ;; (require 'llm-typesafe)
   ;; (setopt ellama-tools-irreversible-decision-provider
   ;; 	  (make-llm-typesafe-compatible
@@ -1678,14 +1685,7 @@ Select it interactively otherwise."
   (setopt
    ellama-tools-irreversible-decision-threshold 0.5
    ellama-tools-irreversible-decision-provider
-   (make-ellama-tools-structured-decision-provider
-    :chat-provider
-    (make-llm-openai-compatible
-     :url "http://127.0.0.1:8000/v1/"
-     :chat-model "Qwen4-35B-A3B-oQ2.5h-ngram-mtp"
-     :key (password-store-get "omlx-key")
-     :default-chat-non-standard-params
-     '((chat_template_kwargs . ((enable_thinking . :false)))))))
+   #'ellama-tools-structured-decision-provider-for)
   ;; (setopt ellama-provider
   ;; 	  (make-llm-openai-compatible
   ;; 	   :url "http://127.0.0.1:8000/v1"
@@ -1696,19 +1696,12 @@ Select it interactively otherwise."
   ;; 	   :url "http://127.0.0.1:8000/v1"
   ;; 	   :chat-model "LFM2.5-1.2B-Instruct-MLX-4bit"
   ;; 	   :key (password-store-get "omlx-key")))
-  (setopt ellama-naming-scheme 'ellama-generate-name-by-reasoning-llm
-	  ;; 'ellama-generate-name-by-llm
-	  )
-  (setopt ellama-get-name-template "I will provide you with a user query, and you should return only a short topic describing the conversation's subject. NEVER respond to the query itself. The topic must be short and concise. Do not add extra words like \"the topic is\"; respond with the topic alone. NEVER answer with an empty line or space only.
-<QUERY>
-%s
-</QUERY>
-")
+  (setopt ellama-naming-provider #'ellama-provider-without-reasoning)
+  (setopt ellama-naming-scheme ;; 'ellama-generate-name-by-reasoning-llm
+	  'ellama-generate-name-by-llm)
   (setopt ellama-show-quotes t)
   (setopt ellama-context-posframe-enabled nil)
   :config
-  (advice-add 'pixel-scroll-precision :before #'ellama-disable-scroll)
-  (advice-add 'end-of-buffer :after #'ellama-enable-scroll)
   (ellama-context-header-line-global-mode +1)
   (defun my-ollama-delete ()
     "Remove ollama model."
