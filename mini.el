@@ -1,4 +1,9 @@
-;; -*- lexical-binding: t -*-
+;;; mini.el --- Minimal emacs configuration without external packages. -*- lexical-binding: t -*-
+
+;;; Commentary:
+
+;;; Code:
+
 (tool-bar-mode -1)
 (menu-bar-mode -1)
 (scroll-bar-mode -1)
@@ -219,7 +224,10 @@ Select it interactively otherwise."
                  "go build ./...")))))
 
 (defun my-isearch-next (arg)
-  "Isearch symbol at point or next isearch history item."
+  "Isearch symbol at point or next isearch history item.
+
+When the search string is empty, yank the symbol at point into it.
+Otherwise, move to the next history element ARG times."
   (interactive "p")
   (if (string= isearch-string "")
       (isearch-yank-string (format "%s" (or (symbol-at-point) "")))
@@ -468,6 +476,15 @@ With prefix ARG, prompt for the test command."
 (define-key completion-in-region-mode-map (kbd "C-p") 'minibuffer-previous-completion)
 
 (defun my-minibuffer-choose-completion (&optional no-exit no-quit)
+  "Choose the completion at point in the minibuffer.
+
+Interactively, a prefix argument (NO-EXIT) means do not exit
+from the minibuffer after choosing the completion.  If NO-QUIT
+is non-nil, do not quit the minibuffer session.
+
+This binds `completion-use-base-affixes' to nil while
+selecting the completion, so that base affixes are not applied
+when completing."
   (interactive "P")
   (with-minibuffer-completions-window
     (let ((completion-use-base-affixes nil))
@@ -725,3 +742,4 @@ Saves to a temp file."
   (which-key-mode t))
 
 (my-set-themes)
+;;; mini.el ends here
