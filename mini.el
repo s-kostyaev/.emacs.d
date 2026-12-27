@@ -277,6 +277,157 @@ With prefix ARG, prompt for the test command."
                 csharp-ts-mode-hook))
   (add-hook hook #'eglot-ensure))
 
+(progn ; ocaml
+  (defvar my-opam-env--initialized nil)
+
+  (defun my-opam-env (&optional force)
+    "Set opam environment once per session (or when FORCE is non-nil)."
+    (interactive "P")
+    (when (and (executable-find "opam")
+               (or force (not my-opam-env--initialized)))
+      (dolist (var (car (read-from-string
+                         (shell-command-to-string "opam config env --sexp"))))
+        (setenv (car var) (cadr var)))
+      (dolist (p (mapcar #'expand-file-name
+                         (string-split (getenv "PATH") ":")))
+        (add-to-list 'exec-path p nil #'string=))
+      (setq my-opam-env--initialized t)))
+
+  (defun my-ocaml-indent-region (start end)
+    "Indent OCaml region from START to END using `ocp-indent'."
+    (interactive "r")
+    (if (executable-find "ocp-indent")
+        (let* ((end-pos (if (and (> end start) (eq (char-before end) ?\n))
+                            (1- end)
+                          end))
+               (start-line (line-number-at-pos start))
+               (end-line (line-number-at-pos end-pos))
+               (out (with-output-to-string
+                      (unless (zerop (call-process-region
+                                      (point-min) (point-max)
+                                      "ocp-indent" nil standard-output nil
+                                      "--numeric"
+                                      "--lines" (format "%d-%d" start-line end-line)))
+                        (error "Command ocp-indent failed"))))
+               (indents (mapcar #'string-to-number (split-string out nil t)))
+               (in-indent (save-excursion (skip-chars-backward " \t") (bolp))))
+          (save-excursion
+            (goto-char start)
+            (dolist (col indents)
+              (indent-line-to col)
+              (forward-line 1)))
+          (when in-indent (back-to-indentation)))
+      (indent-relative)))
+
+  (defun my-ocaml-indent-line ()
+    "Indent current OCaml line using `ocp-indent'."
+    (interactive)
+    (my-ocaml-indent-region (point) (point)))
+
+  (defvar my-ocaml--keywords
+    '("and" "as" "assert" "begin" "class" "constraint" "do" "done" "downto"
+      "else" "end" "exception" "external" "for" "fun" "function" "functor"
+      "if" "in" "include" "inherit" "initializer" "lazy" "let" "match"
+      "method" "module" "mutable" "new" "nonrec" "object" "of" "open" "or"
+      "private" "rec" "sig" "struct" "then" "to" "try" "type" "val"
+      "virtual" "when" "while" "with"))
+
+  (defun my-ocaml--font-lock-settings (lang)
+    (treesit-font-lock-rules
+     :language lang
+     :feature 'comment
+     '((comment) @font-lock-comment-face)
+
+     :language lang
+     :feature 'string
+     '([(string) (character)] @font-lock-string-face)
+
+     :language lang
+     :feature 'keyword
+     `([,@my-ocaml--keywords] @font-lock-keyword-face)
+
+     :language lang
+     :feature 'constant
+     '([(number) (boolean)] @font-lock-constant-face
+       (constructor_name) @font-lock-constant-face)
+
+     :language lang
+     :feature 'type
+     '([(type_constructor) (type_variable) (module_name) (module_type_name)]
+       @font-lock-type-face)
+
+     :language lang
+     :feature 'definition
+     (if (eq lang 'ocaml)
+         '((let_binding pattern: (value_name) @font-lock-function-name-face))
+       '((value_specification (value_name) @font-lock-function-name-face)))))
+
+  (defvar my-ocaml-ts-mode--syntax-table
+    (let ((table (make-syntax-table)))
+      (modify-syntax-entry ?\( "()1n" table)
+      (modify-syntax-entry ?\) ")(4n" table)
+      (modify-syntax-entry ?* ". 23n" table)
+      (modify-syntax-entry ?' "_" table)
+      (modify-syntax-entry ?_ "_" table)
+      table))
+
+  (defun my-ocaml--defun-name (node)
+    (let ((target (pcase (treesit-node-type node)
+                    ("let_binding" (treesit-node-child-by-field-name node "pattern"))
+                    ("value_specification" (treesit-search-subtree node "value_name" nil nil 1))
+                    ("type_binding" (treesit-node-child-by-field-name node "name"))
+                    ("module_binding" (treesit-search-subtree node "module_name" nil nil 1)))))
+      (when target (treesit-node-text target t))))
+
+  (defun my-ocaml--setup-ts (lang)
+    (my-opam-env)
+    (setq-local comment-start "(* "
+                comment-end " *)"
+                comment-start-skip "(\\*+[ \t]*"
+                indent-tabs-mode nil
+                indent-line-function #'my-ocaml-indent-line
+                indent-region-function #'my-ocaml-indent-region
+                compile-command "dune build"
+                compilation-read-command nil)
+    (when (treesit-ready-p lang t)
+      (treesit-parser-create lang)
+      (setq-local treesit-defun-name-function #'my-ocaml--defun-name
+                  treesit-font-lock-settings (my-ocaml--font-lock-settings lang)
+                  treesit-font-lock-feature-list
+                  '((comment string)
+                    (keyword type)
+                    (constant definition))
+                  treesit-simple-imenu-settings
+                  (if (eq lang 'ocaml)
+                      '(("Value" "\\`let_binding\\'" nil nil)
+                        ("Type" "\\`type_binding\\'" nil nil)
+                        ("Module" "\\`module_binding\\'" nil nil))
+                    '(("Value" "\\`value_specification\\'" nil nil)
+                      ("Type" "\\`type_binding\\'" nil nil)
+                      ("Module" "\\`module_binding\\'" nil nil))))
+      (treesit-major-mode-setup))
+    (keymap-local-set "C-c C-c" #'compile)
+    (eglot-ensure))
+
+  (define-derived-mode ocaml-ts-mode prog-mode "OCaml"
+    "Minimal tree-sitter major mode for OCaml."
+    :syntax-table my-ocaml-ts-mode--syntax-table
+    (my-ocaml--setup-ts 'ocaml))
+
+  (define-derived-mode ocaml-interface-ts-mode prog-mode "OCaml-Intf"
+    "Minimal tree-sitter major mode for OCaml interface files."
+    :syntax-table my-ocaml-ts-mode--syntax-table
+    (my-ocaml--setup-ts 'ocaml-interface))
+
+  (with-eval-after-load 'eglot
+    (add-to-list 'eglot-server-programs
+                 '((ocaml-interface-ts-mode :language-id "ocaml.interface") "ocamllsp")))
+
+  (add-to-list 'auto-mode-alist '("\\.ml\\'" . ocaml-ts-mode))
+  (add-to-list 'auto-mode-alist '("\\.mli\\'" . ocaml-interface-ts-mode))
+  (with-eval-after-load 'org-src
+    (add-to-list 'org-src-lang-modes '("ocaml" . ocaml-ts))))
+
 (defun my-go-playground ()
   "Create go snippet for play around."
   (interactive)
