@@ -1152,6 +1152,8 @@ Select it interactively otherwise."
 	       '("oq" . local-reversible))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
 	       '("texiq" . local-reversible))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+	       '("ixprobe" . local-reversible))
   (add-to-list 'llm-models (make-llm-model
 			    :name "Inkling 2 Mini" :symbol 'inkling-2-mini
 			    :capabilities '(generation tool-use image-input json-response reasoning free-software)
