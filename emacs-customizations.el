@@ -102,11 +102,11 @@
      ("ocaml" . tuareg) ("screen" . shell-script) ("shell" . sh)
      ("sqlite" . sql) ("toml" . conf-toml) ("html" . web) ("go" . go-ts)))
  '(package-selected-packages
-   '(aggressive-indent auto-yasnippet avy bash-completion cape cargo casual
-		       cl-libify code-cells comment-tags composable consult-dash
-		       corfu csv-mode curry-mode dape dash-functional denote
-		       difftastic docker-compose-mode dtrt-indent dumb-jump dune
-		       eat edit-indirect edit-server ef-themes eglot-fsharp ein
+   '(aggressive-indent avy bash-completion cape cargo casual cl-libify code-cells
+		       comment-tags composable consult-dash corfu csv-mode
+		       curry-mode dape dash-functional denote difftastic
+		       docker-compose-mode dtrt-indent dumb-jump dune eat
+		       edit-indirect edit-server ef-themes eglot-fsharp ein
 		       elisa elisp-benchmarks ellama expand-region expreg futur
 		       ghostel gif-screencast git-timemachine
 		       highlight-indentation hungry-delete ibuffer-vc json-rpc

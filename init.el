@@ -734,13 +734,6 @@ With prefix ARG, prompt for the test command."
   :config
   (global-smart-shift-mode 1))
 
-(use-package auto-yasnippet
-  :bind (("C-c y" . aya-create)
-         ("C-." . aya-expand))
-  :config
-  (with-eval-after-load 'auto-yasnippet
-    (setq aya-field-regex "\\sw\\|\\s_\\|\\*\\|\\&")))
-
 (use-package emacs
   :bind (("C-c f f" . toggle-frame-fullscreen)))
 
