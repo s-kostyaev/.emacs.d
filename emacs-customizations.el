@@ -106,17 +106,17 @@
 		       comment-tags composable consult-dash corfu csv-mode
 		       curry-mode dape dash-functional denote difftastic
 		       docker-compose-mode dtrt-indent dumb-jump dune eat
-		       edit-indirect edit-server ef-themes eglot-fsharp ein
-		       elisa elisp-benchmarks ellama expand-region expreg futur
-		       ghostel gif-screencast git-timemachine
-		       highlight-indentation hungry-delete ibuffer-vc json-rpc
-		       key-chord keycast magit-todos marginalia multiple-cursors
-		       neocaml nov ob-go outline-indent package-lint-flymake
-		       pandoc-mode pass pdf-tools pkgbuild-mode plz posframe
-		       prism protobuf-mode pulsar rainbow-mode restclient-jq
-		       reverse-im smart-shift spacious-padding speechd-el spray
-		       string-inflection symbol-overlay timp treesit-fold
-		       visual-fill-column visual-regexp web-mode wgrep xeft yaml))
+		       edit-server ef-themes eglot-fsharp ein elisa
+		       elisp-benchmarks ellama expreg futur ghostel
+		       gif-screencast git-timemachine highlight-indentation
+		       hungry-delete ibuffer-vc json-rpc key-chord keycast
+		       magit-todos marginalia multiple-cursors neocaml ob-go
+		       outline-indent package-lint-flymake pandoc-mode pass
+		       pdf-tools pkgbuild-mode plz posframe prism protobuf-mode
+		       pulsar rainbow-mode restclient-jq reverse-im smart-shift
+		       spacious-padding speechd-el spray string-inflection
+		       symbol-overlay timp treesit-fold visual-fill-column
+		       visual-regexp web-mode wgrep xeft yaml yasnippet))
  '(package-vc-selected-packages
    '((curry-mode :url "https://github.com/tmcgilchrist/curry-mode")
      (ready-player :vc-backend Git :url

@@ -577,12 +577,6 @@ With prefix ARG, prompt for the test command."
       (setopt auto-revert-check-vc-info t)
       (setopt dired-vc-rename-file t))))
 
-
-
-(use-package edit-indirect
-  :preface
-  (key-chord-define-global ";r" 'edit-indirect-region))
-
 (use-package pandoc-mode
   :hook ((markdown-mode-hook . pandoc-mode)
          (pandoc-mode-hook . pandoc-load-default-settings)))
@@ -958,46 +952,6 @@ Select it interactively otherwise."
 				   "snippet.go"))
 		     "go run snippet.go"
 		   "go build ./..."))))))
-
-(use-package nov
-  :commands spray-mode
-  :mode (("\\.epub\\'" . nov-mode))
-  :preface
-  (use-package speechd
-    :init
-    (defun my-read-buffer ()
-      (interactive)
-      (if (fboundp 'speechd-stop)
-	  (speechd-stop t))
-      (if (fboundp 'speechd-set-language)
-	  (speechd-set-language "ru"))
-      (if (fboundp 'speechd-set-rate)
-	  (speechd-set-rate 100 t))
-      (if (fboundp 'speechd-say-text)
-	  (speechd-say-text
-	   (buffer-substring-no-properties (point) (point-max)))))
-
-    (defun my-stop-reading ()
-      (interactive)
-      (if (fboundp 'speechd-stop)
-	  (speechd-stop t))))
-
-  (defun my-nov-font-setup ()
-    (face-remap-add-relative 'variable-pitch :family "Liberation Serif"
-                             :height 1.6)
-    (local-set-key (kbd "f") (lambda ()
-                               (interactive)
-                               (spray-mode)))
-    (local-set-key (kbd "y") #'my-read-buffer)
-    (local-set-key (kbd "s") #'my-stop-reading))
-  (add-hook 'nov-mode-hook 'my-nov-font-setup)
-  (setq nov-text-width 140)
-  (setq visual-fill-column-center-text t)
-  (add-hook 'nov-mode-hook 'visual-line-mode)
-  (add-hook 'nov-mode-hook 'visual-fill-column-mode)
-
-  :config
-  (setq nov-text-width t))
 
 (use-package fsharp-mode
   :hook ((fsharp-mode-hook . eglot-ensure)
