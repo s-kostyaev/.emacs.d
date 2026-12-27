@@ -224,7 +224,7 @@
 	       (propertize "%I" 'face 'font-lock-constant-face) ;; size
 	       "] "))
 
-(use-package vc-mode
+(use-package vc
   :preface
   (defun my-update-vc-mode ()
     "Update variable `vc-mode' for modeline."
@@ -245,7 +245,7 @@
   :hook ((after-revert-hook . my-update-vc-mode)
          (after-find-file . my-update-vc-mode)))
 
-(use-package text-defaults
+(use-package emacs
   :bind (("M-J" . scroll-up-line)
          ("M-K" . scroll-down-line))
   :hook ((after-init-hook . global-font-lock-mode))
@@ -386,8 +386,7 @@ func main() {
 
   (use-package go-ts-mode
     :defines (go-ts-mode-map)
-    :functions (my-make
-		flymake-start
+    :functions (flymake-start
 		my-go-mode-hook
 		my-go-test-project)
     :init
@@ -450,7 +449,7 @@ With prefix ARG, prompt for the test command."
     (add-to-list 'completion-at-point-functions #'cape-elisp-block))
   (add-hook 'org-mode-hook #'my-add-capfs))
 
-(use-package bash-dynamic-completion
+(use-package bash-completion
   :commands bash-completion-dynamic-complete
   :hook ((shell-dynamic-complete-functions . bash-completion-dynamic-complete)))
 
@@ -462,7 +461,7 @@ With prefix ARG, prompt for the test command."
 (use-package dumb-jump
   :hook ((xref-backend-functions . dumb-jump-xref-activate)))
 
-(use-package my-open-multiple-files
+(use-package emacs
   :hook ((window-setup-hook . delete-other-windows)))
 
 (use-package pkgbuild-mode
@@ -584,13 +583,13 @@ With prefix ARG, prompt for the test command."
   :preface
   (key-chord-define-global ";r" 'edit-indirect-region))
 
-(use-package pandoc
+(use-package pandoc-mode
   :hook ((markdown-mode-hook . pandoc-mode)
          (pandoc-mode-hook . pandoc-load-default-settings)))
 
-(use-package xml-mode
-  :mode (("\\.xsd\\'" . xml-mode)
-         ("\\.xslt\\'" . xml-mode)))
+(use-package nxml-mode
+  :mode (("\\.xsd\\'" . nxml-mode)
+         ("\\.xslt\\'" . nxml-mode)))
 
 (use-package hungry-delete
   :commands global-hungry-delete-mode
@@ -699,11 +698,9 @@ With prefix ARG, prompt for the test command."
 (put 'upcase-region 'disabled nil)
 
 (use-package comment-tags
-  :preface
-  (add-hook 'emacs-lisp-mode-hook #'comment-tags-mode)
-  (add-hook 'prog-mode-hook #'comment-tags-mode))
+  :hook ((emacs-lisp-mode prog-mode) . comment-tags-mode))
 
-(use-package eww-more-readable
+(use-package eww
   :preface
   (defun eww-more-readable ()
     "Better eww.  Run it after eww buffer is loaded."
@@ -744,11 +741,11 @@ With prefix ARG, prompt for the test command."
   (with-eval-after-load 'auto-yasnippet
     (setq aya-field-regex "\\sw\\|\\s_\\|\\*\\|\\&")))
 
-(use-package toggle-fullscreen
+(use-package emacs
   :bind (("C-c f f" . toggle-frame-fullscreen)))
 
 
-(use-package open-file-as-root
+(use-package emacs
   :preface
   (defun open-this-file-as-root ()
     "Edit current file as root, using `tramp' and `sudo'.
@@ -763,7 +760,7 @@ If the current buffer is not visiting a file, prompt for a file name."
 
   :bind (("C-c C-r" . open-this-file-as-root)))
 
-(use-package my-go-home
+(use-package emacs
   :preface
   (defun my-go-home ()
     "Go to home dir."
@@ -778,7 +775,7 @@ If the current buffer is not visiting a file, prompt for a file name."
   (setq bidi-paragraph-direction 'left-to-right)
   (setq bidi-inhibit-bpa t))
 
-(use-package hippie-expand
+(use-package hippie-exp
   :bind (("C-;" . hippie-expand)))
 
 (use-package dtrt-indent
@@ -816,7 +813,7 @@ If the current buffer is not visiting a file, prompt for a file name."
             gif-screencast-capture-format "png"))
     (setq gif-screencast-capture-prefer-internal t)))
 
-(use-package c-cpp-mode
+(use-package cc-mode
   :hook ((c-mode-hook . eglot-ensure)
          (c++-mode-hook . eglot-ensure)))
 
@@ -1033,12 +1030,8 @@ Select it interactively otherwise."
 ;; (require 'opam-user-setup "~/.emacs.d/opam-user-setup.el")
 ;; ## end of OPAM user-setup addition for emacs / base ## keep this line
 
-(setq auto-mode-alist
-      (append '(("\\.ml[ily]?$" . neocaml-mode)
-		("\\.topml$" . neocaml-mode))
-	      auto-mode-alist))
-
 (defvar my-opam-env--initialized nil)
+(defvar eglot-server-programs)
 
 (defun my-opam-env (&optional force)
   "Set opam environment once per session (or when FORCE is non-nil)."
@@ -1054,15 +1047,19 @@ Select it interactively otherwise."
       (add-to-list 'eglot-server-programs '(neocaml-mode . ("ocamllsp"))))
     (setq my-opam-env--initialized t)))
 
-(add-hook 'neocaml-mode-hook
-	  #'(lambda ()
-	      (bind-key (kbd "C-c C-c") #'compile neocaml-mode-map)
-	      (set (make-local-variable 'compile-command)
-		   (concat "dune build"))
-	      (set (make-local-variable 'compilation-read-command)
-		   nil)
-	      (my-opam-env)
-	      (eglot-ensure)))
+(use-package neocaml
+  :defines neocaml-mode-map
+  :mode (("\\.ml[ily]?$" . neocaml-mode)
+	 ("\\.topml$" . neocaml-mode))
+  :hook (neocaml-mode . my-neocaml-mode-hook)
+  :config
+  (defun my-neocaml-mode-hook ()
+    "Setup for OCaml."
+    (bind-key (kbd "C-c C-c") #'compile neocaml-mode-map)
+    (setq-local compile-command "dune build")
+    (setq-local compilation-read-command nil)
+    (my-opam-env)
+    (eglot-ensure)))
 
 (use-package curry-mode
   :vc (:url "https://github.com/tmcgilchrist/curry-mode" :rev :newest)
@@ -1087,11 +1084,12 @@ Select it interactively otherwise."
   (setq denote-file-type nil))
 
 (use-package xeft
+  :functions (denote-directories)
   :bind
   (("C-c n x" . xeft))
   :config
   (require 'denote)
-  (setq xeft-directory (denote-directory))
+  (setq xeft-directory (car (denote-directories)))
   (bind-key (kbd "RET") 'denote xeft-mode-map))
 
 (use-package consult-dash
@@ -1103,7 +1101,7 @@ Select it interactively otherwise."
   (dash-docs-activate-docset "Go")
   (dash-docs-activate-docset "NET Framework"))
 
-(use-package my-reopen-file
+(use-package emacs
   :bind (("<f5>" . my-reopen-file))
   :init
   (defun my-reopen-file ()
@@ -1121,7 +1119,7 @@ Select it interactively otherwise."
 (when (boundp 'pixel-scroll-precision-mode)
   (pixel-scroll-precision-mode +1))
 
-(use-package narrow
+(use-package emacs
   :bind (("C-x n n" . my-narrow-dwim))
   :init
   (defun my-narrow-dwim ()
@@ -1147,7 +1145,14 @@ Select it interactively otherwise."
 
 (use-package ellama
   :demand t
-  :functions (make-llm-ollama ellama--translate-markdown-to-org-filter)
+  :functions (make-llm-ollama
+	      make-llm-openai-compatible
+	      ellama--translate-markdown-to-org-filter
+	      ellama-tools-structured-decision-provider-for
+	      ellama-provider-without-reasoning
+	      ellama-context-header-line-global-mode
+	      ellama-get-ollama-model-names
+	      ellama-tools-enable-all)
   :commands (my-ollama-delete)
   :bind ("C-c e" . ellama-transient-main-menu)
   :hook (org-ctrl-c-ctrl-c-final . ellama-chat-send-last-message)
@@ -1279,6 +1284,7 @@ Select it interactively otherwise."
   (ellama-tools-enable-all))
 
 (use-package elisa
+  :defines (ellama-provider-list)
   :init
   (add-to-list 'ellama-provider-list 'elisa-chat-provider)
   (require 'llm-ollama)
@@ -1311,22 +1317,25 @@ Select it interactively otherwise."
 			       (json-parse-string
 				(cdr out) :object-type 'alist :array-type 'list))))
 	       (unless (and (eq status 0) (eq (alist-get 'ok payload) t))
-		 (error "swq Exa search failed: %s"
+		 (error "Search via swq Exa failed: %s"
 			(or (alist-get 'message (alist-get 'error payload))
 			    (string-trim (cdr out)))))
 	       (mapcar (lambda (item) (alist-get 'url item))
 		       (alist-get 'results (alist-get 'result payload)))))))
 
+(define-globalized-minor-mode
+  my-global-outline-indent-minor-mode
+  outline-indent-minor-mode
+  (lambda () (outline-indent-minor-mode 1))
+  :group 'outline-indent)
+
 (use-package outline-indent
   :demand t
+  :commands outline-indent-minor-mode
   :custom
   (outline-indent-ellipsis " ▼ ")
   :config
-  (define-globalized-minor-mode
-    my-global-outline-indent-minor-mode
-    outline-indent-minor-mode
-    (lambda () (outline-indent-minor-mode 1)))
-  (my-global-outline-indent-minor-mode))
+  (my-global-outline-indent-minor-mode 1))
 
 (setopt elisp-flymake-byte-compile-load-path load-path)
 (bind-key
@@ -1340,7 +1349,7 @@ Select it interactively otherwise."
 
 (use-package dape
   :commands (go-func-name-at-point dape-read-pid)
-  :defines (dape-repl-use-shorthand dape-cwd-fn dape-configs)
+  :defines (dape-repl-use-shorthand dape-cwd-function dape-configs)
   :config
   ;; Use n for next etc. in REPL
   (setq dape-repl-use-shorthand t)
@@ -1377,8 +1386,8 @@ Select it interactively otherwise."
 This is used by Delve debugger."
     (if (string-suffix-p "_test.go"   (buffer-name))
         (concat "./" (file-relative-name
-                      default-directory (funcall dape-cwd-fn)))
-      (funcall dape-cwd-fn)))
+                      default-directory (funcall dape-cwd-function)))
+      (funcall dape-cwd-function)))
 
   (defvar my-dape-debug-pid nil)
 
@@ -1396,7 +1405,7 @@ This is used by Delve debugger."
                `(delve
                  modes (go-ts-mode)
                  command "dlv"
-                 command-cwd dape-cwd-fn
+                 command-cwd dape-cwd-function
                  command-args ("dap" "--listen" "127.0.0.1:55878")
                  host "127.0.0.1"
                  port 55878
@@ -1404,7 +1413,7 @@ This is used by Delve debugger."
                  :name "go-debug"
                  :request "launch"
                  :mode my-dape-test-p
-                 :cwd dape-cwd-fn
+                 :cwd dape-cwd-function
                  :program my-dape-relative-dir
                  :args my-dape--select-go-args))
 
@@ -1412,7 +1421,7 @@ This is used by Delve debugger."
                `(delve-attach
                  modes (go-ts-mode)
                  command "dlv"
-                 command-cwd dape-cwd-fn
+                 command-cwd dape-cwd-function
                  command-args my-dlv-attach-args
 		 host "127.0.0.1"
 		 port 55878
@@ -1421,13 +1430,13 @@ This is used by Delve debugger."
 		 :request "attach"
 		 :mode "local"
 		 :processId my-dape-debug-pid
-		 :cwd dape-cwd-fn))
+		 :cwd dape-cwd-function))
 
   (add-to-list 'dape-configs
                `(delve-remote
                  modes (go-ts-mode)
                  command "dlv"
-                 command-cwd dape-cwd-fn
+                 command-cwd dape-cwd-function
                  command-args my-dlv-remote-args
 		 host "127.0.0.1"
 		 port 55878
@@ -1435,7 +1444,7 @@ This is used by Delve debugger."
 		 :name "go-debug"
 		 :request "attach"
 		 :mode "remote"
-		 :cwd dape-cwd-fn)))
+		 :cwd dape-cwd-function)))
 
 (use-package spacious-padding
   :commands spacious-padding-mode
@@ -1466,7 +1475,9 @@ This is used by Delve debugger."
 (add-to-list 'auto-mode-alist '("\\.html?\\'" . web-mode))
 
 (use-package casual
-  :bind (:map calc-mode-map ("M-o" . 'casual-main-menu)))
+  :after calc
+  :defines calc-mode-map
+  :bind (:map calc-mode-map ("M-o" . casual-calc-tmenu)))
 
 (defun my-clickhouse-fmt ()
   "Format clickhouse sql."
@@ -1488,10 +1499,19 @@ This is used by Delve debugger."
 
 (use-package eglot
   :commands eglot-code-actions
+  :functions (eglot--pos-to-lsp-position eglot--request eglot-sqls--eieio-childp)
   :preface
+  (require 'eieio)
+  (require 'eieio-core)
   (setq eglot-strict-mode nil)
   (setq-default eglot-workspace-configuration '((:gopls :usePlaceholders t :staticcheck t :completeUnimported t)))
   (setq-default eglot-confirm-server-initiated-edits nil)
+  (defun my-eglot-sqls-show-result (result)
+    "Show SQL query RESULT in a dedicated buffer."
+    (with-current-buffer (get-buffer-create "*sqls result*")
+      (erase-buffer)
+      (insert result)
+      (display-buffer (current-buffer))))
   :config
   (fset 'jsonrpc--log-event #'ignore)
   (defun my-eglot-organize-imports ()
@@ -1559,16 +1579,9 @@ This is used by Delve debugger."
 	 (cl-call-next-method server action)))
 
       (_
-       (cl-call-next-method))))
-
-  (defun my-eglot-sqls-show-result (result)
-    (with-current-buffer (get-buffer-create "*sqls result*")
-      (erase-buffer)
-      (insert result)
-      (display-buffer (current-buffer)))))
+       (cl-call-next-method)))))
 
 (add-hook 'sql-mode-hook 'eglot-ensure)
 
 (provide 'init)
 ;;; init.el ends here
-(put 'list-timers 'disabled nil)
