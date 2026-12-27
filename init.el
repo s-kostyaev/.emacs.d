@@ -27,6 +27,13 @@
 (setopt fill-column 80)
 (global-visual-wrap-prefix-mode +1)
 (kill-ring-deindent-mode +1)
+(setopt treesit-enabled-modes t)
+(setopt xref-search-program 'ripgrep)
+(setopt global-auto-revert-non-file-buffers t)
+(global-auto-revert-mode 1)
+(repeat-mode 1)
+(winner-mode 1)
+(editorconfig-mode 1)
 
 (setq custom-file "~/.emacs.d/emacs-customizations.el")
 
@@ -38,8 +45,6 @@
 
 (use-package package
   :demand t
-  :preface
-  (setopt package-quickstart nil)
   :config
   (defvar package-archives)
   (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t))
@@ -206,14 +211,7 @@
 	       '(:eval (when (stringp vc-mode)
 			 vc-mode))
 	       "    "
-	       mode-line-modes
-	       ;; the current major mode for the buffer.
-	       ;; "    ["
-
-	       ;; '(:eval (propertize "%m" 'face 'font-lock-string-face
-	       ;; 			   'help-echo buffer-file-coding-system))
-	       ;; "] "
-
+	       "(" 'mode-name ")"
 	       '("" mode-line-process)
 
 	       ;; flymake errors
@@ -225,27 +223,6 @@
 	       "/"
 	       (propertize "%I" 'face 'font-lock-constant-face) ;; size
 	       "] "))
-
-(use-package diminish
-  :preface
-  (defun my-diminish-modes ()
-    "Hide noisy modes from mode line."
-    (interactive)
-    (dolist (mode '(which-key-mode
-		    symbol-overlay-mode
-		    outline-indent-minor-mode
-		    outline-minor-mode
-		    eldoc-mode
-		    flymake-mode
-		    auto-revert-mode
-		    hungry-delete-mode
-		    auto-fill-mode
-		    aggressive-indent-mode
-		    with-editor-mode
-		    dtrt-indent-mode
-		    yas-minor-mode))
-      (diminish mode)))
-  (add-hook 'after-init-hook #'my-diminish-modes))
 
 (use-package vc-mode
   :preface
@@ -541,24 +518,19 @@ With prefix ARG, prompt for the test command."
       "j" #'ace-mc-add-multiple-cursors
       "k" #'ace-mc-add-single-cursor))
   (define-key global-map (kbd "C-c m") my-mc-map)
-  (hercules-def
-   :transient t
-   :keymap 'my-mc-map
-   :show-funs '(mc/edit-lines
-		mc/mark-all-like-this
-		mc/mark-all-words-like-this
-		mc/mark-next-like-this
-		mc/skip-to-next-like-this
-		mc/unmark-next-like-this
-		mc/mark-previous-like-this
-		mc/skip-to-previous-like-this
-		mc/unmark-previous-like-this
-		mc/mark-previous-word-like-this
-		mc/mark-next-word-like-this
-		mc-hide-unmatched-lines-mode)
-   :hide-funs '(mc/mark-all-in-region-regexp
-		ace-mc-add-multiple-cursors
-		ace-mc-add-single-cursor)))
+  (dolist (cmd '(mc/edit-lines
+		 mc/mark-all-like-this
+		 mc/mark-all-words-like-this
+		 mc/mark-next-like-this
+		 mc/skip-to-next-like-this
+		 mc/unmark-next-like-this
+		 mc/mark-previous-like-this
+		 mc/skip-to-previous-like-this
+		 mc/unmark-previous-like-this
+		 mc/mark-previous-word-like-this
+		 mc/mark-next-word-like-this
+		 mc-hide-unmatched-lines-mode))
+    (put cmd 'repeat-map 'my-mc-map)))
 
 (use-package yasnippet
   :defines (yas-inhibit-overlay-modification-protection)
@@ -624,9 +596,7 @@ With prefix ARG, prompt for the test command."
   :commands global-hungry-delete-mode
   :demand t
   :config
-  (run-with-idle-timer 0.5 nil #'require 'hungry-delete nil t)
-  (with-eval-after-load 'hungry-delete
-    (global-hungry-delete-mode)))
+  (global-hungry-delete-mode))
 
 (use-package which-key
   :commands which-key-mode
@@ -684,11 +654,11 @@ With prefix ARG, prompt for the test command."
   :bind (:map grep-mode-map
 	      ("e" . wgrep-change-to-wgrep-mode))
   :functions (grep-apply-setting grep-read-regexp grep-read-files)
-  :demand t
-  :config
+  :preface
   (defun my-lgrep ()
-    "Recursive grep in current project"
+    "Recursive grep in current project."
     (interactive)
+    (require 'grep)
     (let* ((regexp (grep-read-regexp))
 	   (files (grep-read-files regexp))
 	   (dir (read-directory-name "In directory: "
@@ -697,7 +667,7 @@ With prefix ARG, prompt for the test command."
 				       default-directory)))
 	   (confirm (equal current-prefix-arg '(4))))
       (lgrep regexp files dir confirm)))
-  
+  :config
   (grep-apply-setting 'grep-template "rg --no-heading -H -S -g '<F>' -e <R> <D>"))
 
 (use-package isearch
@@ -775,7 +745,7 @@ With prefix ARG, prompt for the test command."
     (setq aya-field-regex "\\sw\\|\\s_\\|\\*\\|\\&")))
 
 (use-package toggle-fullscreen
-  :bind (("ff" . toggle-frame-fullscreen)))
+  :bind (("C-c f f" . toggle-frame-fullscreen)))
 
 
 (use-package open-file-as-root
@@ -906,10 +876,8 @@ If the current buffer is not visiting a file, prompt for a file name."
 (use-package string-inflection
   :bind (("C-c C-u" . string-inflection-all-cycle)))
 
-(use-package rust
-  :hook ((rust-mode-hook . eglot-ensure))
-  :preface
-  (setq rust-format-on-save t))
+(use-package rust-ts-mode
+  :hook ((rust-ts-mode-hook . eglot-ensure)))
 
 (progn ; indent-region-workaround
   (defun my-suppress-messages (old-fun &rest args)
@@ -1001,14 +969,6 @@ Select it interactively otherwise."
 		     "go run snippet.go"
 		   "go build ./..."))))))
 
-(use-package smerge-mode
-  :preface
-  (require 'hercules)
-  (hercules-def :toggle-funs #'smerge-mode
-                :keymap 'smerge-basic-map
-                :show-funs '(smerge-next smerge-prev)
-                :transient t))
-
 (use-package nov
   :commands spray-mode
   :mode (("\\.epub\\'" . nov-mode))
@@ -1054,13 +1014,14 @@ Select it interactively otherwise."
          (fsharp-mode-hook . my-set-fsharp-compile-command))
 
   :init
-  (require 'eglot-fsharp)
   (setq auto-mode-alist (cons '("\\.fsproj\\'" . nxml-mode) auto-mode-alist))
   (setq auto-mode-alist (cons '("\\.csproj\\'" . nxml-mode) auto-mode-alist))
   (setq inferior-fsharp-program "dotnet fsi")
   (defun my-set-fsharp-compile-command ()
     (interactive)
-    (setq-local compile-command "dotnet build")))
+    (setq-local compile-command "dotnet build"))
+  :config
+  (require 'eglot-fsharp))
 
 (use-package csharp-mode
   :hook ((csharp-mode-hook . eglot-ensure)
@@ -1077,16 +1038,21 @@ Select it interactively otherwise."
 		("\\.topml$" . neocaml-mode))
 	      auto-mode-alist))
 
-(defun my-opam-env ()
-  "Set opam environment."
-  (interactive)
-  (dolist (var (car (read-from-string
-		     (shell-command-to-string "opam config env --sexp"))))
-    (setenv (car var) (cadr var)))
-  (dolist (p (mapcar 'expand-file-name
-		     (string-split (getenv "PATH") ":")))
-    (add-to-list 'exec-path p nil #'string=))
-  (add-to-list 'eglot-server-programs '(neocaml-mode . ("ocamllsp"))))
+(defvar my-opam-env--initialized nil)
+
+(defun my-opam-env (&optional force)
+  "Set opam environment once per session (or when FORCE is non-nil)."
+  (interactive "P")
+  (when (or force (not my-opam-env--initialized))
+    (dolist (var (car (read-from-string
+		       (shell-command-to-string "opam config env --sexp"))))
+      (setenv (car var) (cadr var)))
+    (dolist (p (mapcar 'expand-file-name
+		       (string-split (getenv "PATH") ":")))
+      (add-to-list 'exec-path p nil #'string=))
+    (with-eval-after-load 'eglot
+      (add-to-list 'eglot-server-programs '(neocaml-mode . ("ocamllsp"))))
+    (setq my-opam-env--initialized t)))
 
 (add-hook 'neocaml-mode-hook
 	  #'(lambda ()
@@ -1104,7 +1070,13 @@ Select it interactively otherwise."
 
 (use-package denote
   :commands denote-dired-mode
-  :demand t
+  :preface
+  (defun my-denote-dired ()
+    "Open dired buffer with denote notes."
+    (interactive)
+    (require 'denote)
+    (dired denote-directory)
+    (denote-dired-mode))
   :bind
   (("C-c n n" . denote)
    ("C-c n d" . my-denote-dired)
@@ -1112,20 +1084,14 @@ Select it interactively otherwise."
    ("C-c n f" . denote-find-link))
   :config
   (require 'org)
-  (setq denote-file-type nil)
-  (defun my-denote-dired ()
-    "Open dired buffer with denote notes."
-    (interactive)
-    (dired denote-directory)
-    (denote-dired-mode)))
+  (setq denote-file-type nil))
 
 (use-package xeft
-  :preface
-  (require 'denote)
-  (setq xeft-directory (denote-directory))
   :bind
   (("C-c n x" . xeft))
   :config
+  (require 'denote)
+  (setq xeft-directory (denote-directory))
   (bind-key (kbd "RET") 'denote xeft-mode-map))
 
 (use-package consult-dash
@@ -1375,12 +1341,6 @@ Select it interactively otherwise."
 (use-package dape
   :commands (go-func-name-at-point dape-read-pid)
   :defines (dape-repl-use-shorthand dape-cwd-fn dape-configs)
-  :preface
-  (hercules-def
-   :keymap 'dape-global-map
-   :show-funs '(dape dape-step-in dape-step-out dape-next)
-   :hide-funs '(dape-disconnect-quit dape-quit dape-info)
-   :transient t)
   :config
   ;; Use n for next etc. in REPL
   (setq dape-repl-use-shorthand t)
@@ -1491,8 +1451,9 @@ This is used by Delve debugger."
   (bind-key (kbd "C-c C-c") #'my-make python-ts-mode-map)
   (bind-key (kbd "C-c C-c") #'my-make python-mode-map))
 
-(require 'ob-python)
-(setopt org-babel-default-header-args:python '((:results . "output")))
+(with-eval-after-load 'org
+  (require 'ob-python)
+  (setopt org-babel-default-header-args:python '((:results . "output"))))
 
 (defun my-post-tangle-hook ()
   "My post tangle hook."
@@ -1527,7 +1488,6 @@ This is used by Delve debugger."
 
 (use-package eglot
   :commands eglot-code-actions
-  :demand t
   :preface
   (setq eglot-strict-mode nil)
   (setq-default eglot-workspace-configuration '((:gopls :usePlaceholders t :staticcheck t :completeUnimported t)))
@@ -1553,59 +1513,59 @@ This is used by Delve debugger."
   (define-key eglot-mode-map (kbd "C-x l a a") 'eglot-code-actions)
   (define-key eglot-mode-map (kbd "C-x l g i") 'eglot-find-implementation)
 
-  (add-hook 'eglot-managed-mode-hook 'my-eglot-setup))
+  (add-hook 'eglot-managed-mode-hook 'my-eglot-setup)
 
-(defclass eglot-sqls (eglot-lsp-server) ())
-(add-to-list 'eglot-server-programs '(sql-mode . (eglot-sqls "sqls")))
+  (defclass eglot-sqls (eglot-lsp-server) ())
+  (add-to-list 'eglot-server-programs '(sql-mode . (eglot-sqls "sqls")))
 
-(cl-defmethod eglot-execute
-  :around
-  ((server eglot-sqls) action)
+  (cl-defmethod eglot-execute
+    :around
+    ((server eglot-sqls) action)
 
-  (pcase (plist-get action :command)
-    ("executeQuery"
-     (if (use-region-p)
-	 (let* ((begin (region-beginning))
-		(end (region-end))
-		(begin-lsp (eglot--pos-to-lsp-position begin))
-		(end-lsp (eglot--pos-to-lsp-position end))
-		(action (plist-put action :range `(:start ,begin-lsp :end ,end-lsp)))
-		(result (cl-call-next-method server action)))
-	   (my-eglot-sqls-show-result result))
-       (message "No region")))
+    (pcase (plist-get action :command)
+      ("executeQuery"
+       (if (use-region-p)
+	   (let* ((begin (region-beginning))
+		  (end (region-end))
+		  (begin-lsp (eglot--pos-to-lsp-position begin))
+		  (end-lsp (eglot--pos-to-lsp-position end))
+		  (action (plist-put action :range `(:start ,begin-lsp :end ,end-lsp)))
+		  (result (cl-call-next-method server action)))
+	     (my-eglot-sqls-show-result result))
+	 (message "No region")))
 
-    ((or
-      "showConnections"
-      "showDatabases"
-      "showSchemas"
-      "showTables")
-     (my-eglot-sqls-show-result (cl-call-next-method)))
+      ((or
+	"showConnections"
+	"showDatabases"
+	"showSchemas"
+	"showTables")
+       (my-eglot-sqls-show-result (cl-call-next-method)))
 
-    ("switchConnections"
-     (let* ((connections (eglot--request server :workspace/executeCommand
-					 '(:command "showConnections")))
-	    (collection (split-string connections "\n"))
-	    (connection (completing-read "Switch to connection: " collection nil t))
-	    (index (number-to-string (string-to-number connection)))
-	    (action (plist-put action :arguments (vector index))))
-       (cl-call-next-method server action)))
+      ("switchConnections"
+       (let* ((connections (eglot--request server :workspace/executeCommand
+					   '(:command "showConnections")))
+	      (collection (split-string connections "\n"))
+	      (connection (completing-read "Switch to connection: " collection nil t))
+	      (index (number-to-string (string-to-number connection)))
+	      (action (plist-put action :arguments (vector index))))
+	 (cl-call-next-method server action)))
 
-    ("switchDatabase"
-     (let* ((databases (eglot--request server :workspace/executeCommand
-				       '(:command "showDatabases")))
-	    (collection (split-string databases "\n"))
-	    (database (completing-read "Switch to database: " collection nil t))
-	    (action (plist-put action :arguments (vector database))))
-       (cl-call-next-method server action)))
+      ("switchDatabase"
+       (let* ((databases (eglot--request server :workspace/executeCommand
+					 '(:command "showDatabases")))
+	      (collection (split-string databases "\n"))
+	      (database (completing-read "Switch to database: " collection nil t))
+	      (action (plist-put action :arguments (vector database))))
+	 (cl-call-next-method server action)))
 
-    (_
-     (cl-call-next-method))))
+      (_
+       (cl-call-next-method))))
 
-(defun my-eglot-sqls-show-result (result)
-  (with-current-buffer (get-buffer-create "*sqls result*")
-    (erase-buffer)
-    (insert result)
-    (display-buffer (current-buffer))))
+  (defun my-eglot-sqls-show-result (result)
+    (with-current-buffer (get-buffer-create "*sqls result*")
+      (erase-buffer)
+      (insert result)
+      (display-buffer (current-buffer)))))
 
 (add-hook 'sql-mode-hook 'eglot-ensure)
 

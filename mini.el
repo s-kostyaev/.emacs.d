@@ -8,8 +8,36 @@
 
 (electric-pair-mode 1)
 (electric-indent-mode t)
+(delete-selection-mode 1)
+(global-so-long-mode 1)
+(global-auto-revert-mode 1)
+(repeat-mode 1)
+(winner-mode 1)
+(editorconfig-mode 1)
+
+(setopt treesit-enabled-modes t
+        xref-search-program 'ripgrep
+        global-auto-revert-non-file-buffers t
+        compilation-scroll-output 'first-error
+        require-final-newline t
+        sentence-end-double-space nil
+        bidi-paragraph-direction 'left-to-right
+        bidi-inhibit-bpa t
+        read-process-output-max (* 1024 1024))
 
 (setq mouse-wheel-progressive-speed nil)
+
+(setq exec-path (append
+                 (mapcar #'expand-file-name
+                         '("~/go/bin"
+                           "/opt/local/bin"
+                           "/usr/local/bin"
+                           "~/.cargo/bin"
+                           "~/.local/bin"
+                           "~/.dotnet/tools"
+                           "/opt/homebrew/bin"))
+                 exec-path))
+(setenv "PATH" (string-join exec-path ":"))
 
 (require 'icomplete)
 (fido-mode -1)
@@ -42,6 +70,18 @@
 (define-key icomplete-minibuffer-map (kbd "C-M-j") #'exit-minibuffer)
 (define-key icomplete-minibuffer-map (kbd "<RET>")  #'icomplete-force-complete-and-exit)
 
+(defun my-directory-tidy ()
+  "Tidy shadowed file name, see `rfn-eshadow-overlay'."
+  (when (and (eq this-command #'self-insert-command)
+             (bound-and-true-p rfn-eshadow-overlay)
+             (overlay-buffer rfn-eshadow-overlay)
+             (= (point) (point-max))
+             (or (>= (- (point) (overlay-end rfn-eshadow-overlay)) 2)
+                 (eq ?/ (char-before (- (point) 2)))))
+    (delete-region (overlay-start rfn-eshadow-overlay) (overlay-end rfn-eshadow-overlay))))
+
+(add-hook 'rfn-eshadow-update-overlay-hook #'my-directory-tidy)
+
 (defun my-icomplete-yank-kill-ring ()
   "Insert the selected `kill-ring' item directly at point."
   (interactive)
@@ -54,40 +94,61 @@
 
 (global-set-key (kbd "C-;") #'hippie-expand)
 (global-set-key (kbd "M-i") #'imenu)
-(global-set-key "\C-cff" #'toggle-frame-fullscreen)
+(global-set-key (kbd "C-c f f") #'toggle-frame-fullscreen)
+(global-set-key (kbd "C-x t") #'window-layout-transpose)
 (fset 'yes-or-no-p 'y-or-n-p)
 
-(flymake-mode 1)
+(defun my-narrow-dwim ()
+  "Toggle narrowing."
+  (interactive)
+  (cond ((region-active-p)
+         (call-interactively #'narrow-to-region)
+         (deactivate-mark t))
+        ((buffer-narrowed-p)
+         (widen))
+        (t
+         (call-interactively #'narrow-to-defun))))
+
+(global-set-key (kbd "C-x n n") #'my-narrow-dwim)
+
+(add-hook 'prog-mode-hook #'flymake-mode)
+(add-hook 'emacs-lisp-mode-hook #'flymake-mode)
+(setq flymake-mode-line-format '(" " flymake-mode-line-counters))
 (global-set-key (kbd "C-x `") #'flymake-goto-next-error)
 (global-set-key (kbd "C-c r") #'flymake-show-diagnostics-buffer)
 
 (global-set-key (kbd "M-p") #'other-window)
+(global-set-key (kbd "M-J") #'scroll-up-line)
+(global-set-key (kbd "M-K") #'scroll-down-line)
 
-(setq my-light-theme
-      ;; 'leuven
-      ;; 'adwaita
-      ;; 'dichromacy
-      ;; 'tsdh-light
-      'modus-operandi
-      my-dark-theme 'misterioso
-      ;; 'tsdh-dark
-      )
+(defvar my-light-theme 'modus-operandi)
+(defvar my-dark-theme 'misterioso)
 
 (defun my-set-themes ()
   "Function for setting themes after init."
   (interactive)
   (mapc #'disable-theme custom-enabled-themes)
-  (load-theme my-dark-theme t)
-  ;; (if (ignore-errors
-  ;; 	(string-suffix-p "-dark"
-  ;; 			 (string-replace "'" "" (car
-  ;; 						 (process-lines
-  ;; 						  "gsettings" "get"
-  ;; 						  "org.gnome.desktop.interface"
-  ;; 						  "gtk-theme")))))
-  ;;     (load-theme my-dark-theme t)
-  ;;   (load-theme my-light-theme t))
-  )
+  (let ((dark-p
+         (if (eq system-type 'darwin)
+             (eq (frame-parameter nil 'ns-appearance) 'dark)
+           (ignore-errors
+             (string-suffix-p "-dark"
+                              (string-replace "'" "" (car
+                                                      (process-lines
+                                                       "gsettings" "get"
+                                                       "org.gnome.desktop.interface"
+                                                       "gtk-theme"))))))))
+    (load-theme (if dark-p my-dark-theme my-light-theme) t)))
+
+(defun my-mac-apply-theme (appearance)
+  "Load theme, taking current system APPEARANCE into consideration."
+  (mapc #'disable-theme custom-enabled-themes)
+  (pcase appearance
+    ('light (load-theme my-light-theme t))
+    ('dark (load-theme my-dark-theme t))))
+
+(when (eq system-type 'darwin)
+  (add-hook 'ns-system-appearance-change-functions #'my-mac-apply-theme))
 
 (defun my-toggle-themes ()
   "Toggle light and dark themes."
@@ -109,52 +170,10 @@
 (my-set-font)
 
 (defun my-set-font--frame (_frame)
-  "Reload theme after make frame."
+  "Reload font after make frame."
   (my-set-font))
 
 (add-to-list 'after-make-frame-functions #'my-set-font--frame)
-
-;; (progn ; my-gnome-night-light-light
-;;   (require 'dbus)
-;;   (defun my-gnome-night-light-internal-prop-change-listener (_name changed-props _)
-;;     (let* ((prop (car changed-props))
-;; 	   (name (car prop))
-;; 	   (value (car (cadr prop))))
-;;       (when (string-equal name "NightLightActive")
-;; 	(when (functionp my-gnome-night-light-light-change-callback)
-;; 	  (funcall my-gnome-night-light-light-change-callback value)))))
-
-;;   (defun my-gnome-night-light ()
-;;     "Load and enable my-gnome-night-light."
-;;     (dbus-register-signal
-;;      :session
-;;      "org.gnome.SettingsDaemon.Color"
-;;      "/org/gnome/SettingsDaemon/Color"
-;;      "org.freedesktop.DBus.Properties"
-;;      "PropertiesChanged"
-;;      #'my-gnome-night-light-internal-prop-change-listener)
-;;     (let ((value (dbus-get-property
-;; 		  :session
-;; 		  "org.gnome.SettingsDaemon.Color"
-;; 		  "/org/gnome/SettingsDaemon/Color"
-;; 		  "org.gnome.SettingsDaemon.Color"
-;; 		  "NightLightActive")))
-;;       (when (functionp my-gnome-night-light-light-change-callback)
-;; 	(funcall my-gnome-night-light-light-change-callback value))))
-
-;;   (defun my-theme-changer (state)
-;;     "My callback for gnome-night-light.\nChanges theme according to STATE."
-;;     (mapc #'disable-theme custom-enabled-themes)
-;;     (if state
-;; 	(load-theme my-dark-theme t nil)
-;;       (load-theme my-light-theme t nil)))
-
-;;   (setq my-gnome-night-light-light-change-callback 'my-theme-changer)
-;;   (defvar my-gnome-night-light-light-change-callback nil
-;;     "The callback function called on Night Light state change.
-;; It takes one parameter, which is t when the Night Light is active
-;; (e.g.  it's night) and nil when it's day.")
-;;   (my-gnome-night-light))
 
 (global-set-key (kbd "<f6>") #'my-toggle-themes)
 
@@ -162,7 +181,8 @@
 ;; from helm-make
 (defun my--make-target-list (makefile)
   "Return the target list for MAKEFILE by parsing it."
-  (let (targets)
+  (let ((go-p (eq major-mode 'go-ts-mode))
+        targets)
     (with-temp-buffer
       (insert-file-contents makefile)
       (goto-char (point-min))
@@ -170,6 +190,8 @@
         (let ((str (match-string 1)))
           (unless (string-match "^\\." str)
             (push str targets)))))
+    (when go-p
+      (push "go build" targets))
     (nreverse targets)))
 
 
@@ -187,7 +209,9 @@ Select it interactively otherwise."
     (if (file-exists-p makefile)
         (let* ((targets (my--make-target-list makefile))
                (target (completing-read "make " targets)))
-          (compile (format "make %s" target)))
+          (compile (if (string= target "go build")
+                       "go build ./..."
+                     (format "make %s" target))))
       (compile (if (and (buffer-file-name)
                         (string= (file-name-nondirectory (buffer-file-name))
                                  "snippet.go"))
@@ -202,43 +226,9 @@ Select it interactively otherwise."
     (next-history-element arg)))
 
 (define-key isearch-mode-map (kbd "M-n") #'my-isearch-next)
-
-(setq treesit-language-source-alist
-      '((bash "https://github.com/tree-sitter/tree-sitter-bash")
-	(c "https://github.com/tree-sitter/tree-sitter-c")
-	(cmake "https://github.com/uyha/tree-sitter-cmake")
-	(common-lisp "https://github.com/theHamsta/tree-sitter-commonlisp")
-	(cpp "https://github.com/tree-sitter/tree-sitter-cpp")
-	(css "https://github.com/tree-sitter/tree-sitter-css")
-	(csharp "https://github.com/tree-sitter/tree-sitter-c-sharp")
-	(elisp "https://github.com/Wilfred/tree-sitter-elisp")
-	(go "https://github.com/tree-sitter/tree-sitter-go")
-	(gomod "https://github.com/syntacti/tree-sitter-go-mod")
-	(html "https://github.com/tree-sitter/tree-sitter-html")
-	(js . ("https://github.com/tree-sitter/tree-sitter-javascript" "master" "src"))
-	(json "https://github.com/tree-sitter/tree-sitter-json")
-	(lua "https://github.com/Azganoth/tree-sitter-lua")
-	(make "https://github.com/alemuller/tree-sitter-make")
-	(markdown "https://github.com/ikatyang/tree-sitter-markdown")
-	(python "https://github.com/tree-sitter/tree-sitter-python")
-	(r "https://github.com/r-lib/tree-sitter-r")
-	(rust "https://github.com/tree-sitter/tree-sitter-rust")
-	(toml "https://github.com/tree-sitter/tree-sitter-toml")
-	(tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src"))
-	(typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src"))
-	(yaml "https://github.com/ikatyang/tree-sitter-yaml")
-	(haskell "https://github.com/tree-sitter/tree-sitter-haskell")))
-
-(defun my-install-language-grammar (lang)
-  (when (not (file-exists-p
-	      (expand-file-name
-	       (format "tree-sitter/libtree-sitter-%s.dylib" lang)
-	       user-emacs-directory)))
-    (treesit-install-language-grammar lang)))
-
-(mapc 'my-install-language-grammar
-      '(go gomod elisp c cpp js python rust markdown typescript tsx yaml make
-	   json csharp css cmake html bash haskell))
+(setq search-whitespace-regexp ".*"
+      isearch-lax-whitespace t
+      isearch-regexp-lax-whitespace nil)
 
 (with-eval-after-load 'org-src
   (add-to-list 'org-src-lang-modes '("go" . go-ts)))
@@ -250,19 +240,11 @@ Select it interactively otherwise."
 	      flymake-start
 	      my-go-mode-hook
 	      my-go-test-project)
-  :init
-  (add-to-list 'major-mode-remap-alist '(go-mode . go-ts-mode))
   :config
   (setenv "GOPATH"
           (concat
            (getenv "HOME")
            "/go"))
-  (setenv "PATH"
-          (concat
-           (getenv "PATH")
-           ":/usr/local/bin:"
-           (getenv "GOPATH")
-           "/bin"))
   (when (eq system-type 'darwin)
     (setenv "GOROOT"
             (string-trim
@@ -283,6 +265,17 @@ With prefix ARG, prompt for the test command."
   (keymap-set go-ts-mode-map "C-c C-c" #'my-make)
   (keymap-set go-ts-mode-map "C-c C-t a" #'my-go-test-project)
   (add-hook 'go-ts-mode-hook #'my-go-mode-hook))
+
+(dolist (hook '(rust-ts-mode-hook
+                python-mode-hook
+                python-ts-mode-hook
+                c-mode-hook
+                c-ts-mode-hook
+                c++-mode-hook
+                c++-ts-mode-hook
+                csharp-mode-hook
+                csharp-ts-mode-hook))
+  (add-hook hook #'eglot-ensure))
 
 (defun my-go-playground ()
   "Create go snippet for play around."
@@ -333,7 +326,25 @@ With prefix ARG, prompt for the test command."
 (define-key completion-in-region-mode-map (kbd "C-<return>") 'my-minibuffer-choose-completion)
 (define-key completion-in-region-mode-map (kbd "RET") 'my-minibuffer-choose-completion)
 
-(global-set-key (kbd "C-c C-s") 'rgrep)
+(use-package grep
+  :defer t
+  :bind* (("C-c C-s" . my-lgrep))
+  :functions (grep-apply-setting grep-read-regexp grep-read-files)
+  :preface
+  (defun my-lgrep ()
+    "Recursive grep in current project."
+    (interactive)
+    (require 'grep)
+    (let* ((regexp (grep-read-regexp))
+           (files (grep-read-files regexp))
+           (dir (read-directory-name "In directory: "
+                                     (if (project-current)
+                                         (project-root (project-current))
+                                       default-directory)))
+           (confirm (equal current-prefix-arg '(4))))
+      (lgrep regexp files dir confirm)))
+  :config
+  (grep-apply-setting 'grep-template "rg --no-heading -H -S -g '<F>' -e <R> <D>"))
 
 (when (boundp 'pixel-scroll-precision-mode)
   (pixel-scroll-precision-mode +1))
@@ -359,24 +370,19 @@ With prefix ARG, prompt for the test command."
 				   'help-echo (buffer-file-name)))
 
 	       ;; line and column
-	       ;; "(" ;; '%02' to set to 2 chars at least; prevents flickering
 	       (propertize "%02l" 'face 'font-lock-constant-face) ":"
 	       (propertize "%02c" 'face 'font-lock-constant-face)
-	       ;; ") "
 
 	       "    "
 	       '(:eval (when (stringp vc-mode)
 			 vc-mode))
 	       "    "
-	       mode-line-modes
-	       ;; the current major mode for the buffer.
-	       ;; "    ["
-	       ;; '(:eval (propertize "%m" 'face 'font-lock-string-face
-	       ;; 			   'help-echo buffer-file-coding-system))
-	       ;; "] "
+	       "(" 'mode-name ")"
+	       '("" mode-line-process)
 
 	       ;; flymake errors
-	       ;; '(:eval (when flymake--state flymake-mode-line-format))
+	       '(:eval (when (bound-and-true-p flymake--state)
+			 flymake-mode-line-format))
 
 	       ;; relative position, size of file
 	       "    ["

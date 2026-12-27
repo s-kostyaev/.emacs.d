@@ -11,10 +11,11 @@
 
 (defun my-reset-gc-settings ()
   "Reset gc settings."
-  (setq gc-cons-threshold (* 8 1024 1024)))
+  (setq gc-cons-threshold (* 8 1024 1024)
+        gc-cons-percentage 0.1))
 
 (add-hook 'after-init-hook #'my-reset-gc-settings)
-(setopt package-quickstart nil)
+(setopt package-quickstart t)
 
 (provide 'early-init)
 

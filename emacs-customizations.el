@@ -102,24 +102,21 @@
      ("ocaml" . tuareg) ("screen" . shell-script) ("shell" . sh)
      ("sqlite" . sql) ("toml" . conf-toml) ("html" . web) ("go" . go-ts)))
  '(package-selected-packages
-   '(ace-link aggressive-indent apparmor-mode auto-yasnippet bash-completion
-	      breadcrumb cape cargo cask-mode casual cl-libify code-cells
-	      comment-tags composable consult-dash corfu csv-mode curry-mode
-	      dape dart-mode dash-functional denote difftastic diminish
-	      docker-compose-mode dockerfile-mode dotnet dtrt-indent dumb-jump
-	      dune eat edit-indirect edit-server ef-themes eglot-fsharp ein
-	      elisa elisp-benchmarks ellama embark-consult expand-region expreg
-	      fb2-reader feature-mode flx flymake-quickdef frimacs futur ghostel
-	      gif-screencast git-timemachine hercules highlight-indentation
-	      hungry-delete ibuffer-vc idlwave json-rpc json-snatcher jsonian
-	      key-chord keycast magit-todos marginalia mcp merlin
-	      multiple-cursors neocaml noflet nov ob-go ocp-indent org-mind-map
-	      outline-indent package-lint-flymake pandoc-mode pass pdf-tools
-	      pkgbuild-mode plz poly-markdown posframe prism protobuf-mode
-	      pulsar pyenv-mode rainbow-mode restclient-jq reverse-im rust-mode
-	      rust-playground smart-shift spacious-padding speechd-el speed-type
-	      spray string-inflection symbol-overlay tagedit timp treesit-auto
-	      treesit-fold visual-regexp web-beautify web-mode wgrep xeft yaml))
+   '(aggressive-indent auto-yasnippet avy bash-completion cape cargo casual
+		       cl-libify code-cells comment-tags composable consult-dash
+		       corfu csv-mode curry-mode dape dash-functional denote
+		       difftastic docker-compose-mode dtrt-indent dumb-jump dune
+		       eat edit-indirect edit-server ef-themes eglot-fsharp ein
+		       elisa elisp-benchmarks ellama expand-region expreg futur
+		       ghostel gif-screencast git-timemachine
+		       highlight-indentation hungry-delete ibuffer-vc json-rpc
+		       key-chord keycast magit-todos marginalia multiple-cursors
+		       neocaml nov ob-go outline-indent package-lint-flymake
+		       pandoc-mode pass pdf-tools pkgbuild-mode plz posframe
+		       prism protobuf-mode pulsar rainbow-mode restclient-jq
+		       reverse-im smart-shift spacious-padding speechd-el spray
+		       string-inflection symbol-overlay timp treesit-fold
+		       visual-fill-column visual-regexp web-mode wgrep xeft yaml))
  '(package-vc-selected-packages
    '((curry-mode :url "https://github.com/tmcgilchrist/curry-mode")
      (ready-player :vc-backend Git :url
