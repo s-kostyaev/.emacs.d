@@ -15,6 +15,8 @@
         gc-cons-percentage 0.1))
 
 (add-hook 'after-init-hook #'my-reset-gc-settings)
+(setopt load-prefer-newer t)
+(setopt package-load-list '((ellama nil) (elisa nil) all))
 (setopt package-quickstart t)
 
 (provide 'early-init)

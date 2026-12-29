@@ -1118,7 +1118,7 @@ Select it interactively otherwise."
 (bind-key* (kbd "C-o") 'other-window)
 
 (use-package ellama
-  :demand t
+  :load-path "~/elisp/ellama"
   :functions (make-llm-ollama
 	      make-llm-openai-compatible
 	      ellama--translate-markdown-to-org-filter
@@ -1130,17 +1130,13 @@ Select it interactively otherwise."
   :commands (my-ollama-delete)
   :bind ("C-c e" . ellama-transient-main-menu)
   :hook (org-ctrl-c-ctrl-c-final . ellama-chat-send-last-message)
-  :init
-  (load-file "~/elisp/ellama/ellama-tools-dlp.el")
-  (load-file "~/elisp/ellama/ellama-tools.el")
-  (load-file "~/elisp/ellama/ellama.el")
-  (load-file "~/elisp/ellama/ellama-transient.el")
-  (load-file "~/elisp/ellama/ellama-context.el")
-  (load-file "~/elisp/ellama/ellama-blueprint.el")
-  (load-file "~/elisp/ellama/ellama-community-prompts.el")
-  (load-file "~/elisp/ellama/ellama-skills.el")
-  (load-file "~/elisp/ellama/ellama-eval.el")
-  (load-file "~/elisp/ellama/ellama-tools-structured-decision.el")
+  :config
+  (require 'ellama-transient)
+  (require 'ellama-context)
+  (require 'ellama-blueprint)
+  (require 'ellama-community-prompts)
+  (require 'ellama-eval)
+  (require 'ellama-tools-structured-decision)
 
   (setopt ellama-session-auto-save nil)
   (setopt ellama-spinner-enabled nil)
@@ -1229,7 +1225,6 @@ Select it interactively otherwise."
 	  'ellama-generate-name-by-llm)
   (setopt ellama-show-quotes t)
   (setopt ellama-context-posframe-enabled nil)
-  :config
   (ellama-context-header-line-global-mode +1)
   (defun my-ollama-delete ()
     "Remove ollama model."
@@ -1265,9 +1260,31 @@ Select it interactively otherwise."
   (ellama-tools-enable-all))
 
 (use-package elisa
+  :load-path "~/elisp/elisa"
   :defines (ellama-provider-list)
+  :commands (elisa-download-sqlite-vss
+	     elisa-async-parse-directory
+	     elisa-web-search
+	     elisa-research-continue
+	     elisa-async-parse-builtin-manuals
+	     elisa-async-parse-external-manuals
+	     elisa-async-parse-all-manuals
+	     elisa-reparse-current-collection
+	     elisa-disable-collection
+	     elisa-disable-all-collections
+	     elisa-enable-collection
+	     elisa-enable-all-collections
+	     elisa-create-empty-collection
+	     elisa-add-file-to-collection
+	     elisa-add-webpage-to-collection
+	     elisa-remove-collection
+	     elisa-chat
+	     elisa-async-recalculate-embeddings
+	     elisa-research
+	     elisa-research-generate-topics)
   :init
-  (add-to-list 'ellama-provider-list 'elisa-chat-provider)
+  (with-eval-after-load 'ellama-transient
+    (add-to-list 'ellama-provider-list 'elisa-chat-provider))
   (require 'llm-ollama)
   (setopt elisa-chat-provider
 	  (make-llm-ollama
