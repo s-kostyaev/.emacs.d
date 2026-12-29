@@ -211,7 +211,7 @@
 	       '(:eval (when (stringp vc-mode)
 			 vc-mode))
 	       "    "
-	       "(" 'mode-name ")"
+	       mode-line-modes
 	       '("" mode-line-process)
 
 	       ;; flymake errors
@@ -223,6 +223,33 @@
 	       "/"
 	       (propertize "%I" 'face 'font-lock-constant-face) ;; size
 	       "] "))
+
+(defvar my-hidden-minor-modes
+  '(which-key-mode
+    symbol-overlay-mode
+    outline-indent-minor-mode
+    outline-minor-mode
+    eldoc-mode
+    flymake-mode
+    auto-revert-mode
+    global-auto-revert-mode
+    hungry-delete-mode
+    auto-fill-function
+    aggressive-indent-mode
+    with-editor-mode
+    dtrt-indent-mode
+    yas-minor-mode
+    editorconfig-mode)
+  "Minor modes whose mode-line lighters should be hidden.")
+
+(defun my-hide-minor-modes (&rest _)
+  "Hide lighters for `my-hidden-minor-modes' in `minor-mode-alist'."
+  (dolist (mode my-hidden-minor-modes)
+    (when-let* ((entry (assq mode minor-mode-alist)))
+      (setcdr entry '("")))))
+
+(add-hook 'after-init-hook #'my-hide-minor-modes)
+(add-hook 'after-load-functions #'my-hide-minor-modes)
 
 (use-package vc
   :preface
@@ -1129,6 +1156,7 @@ Select it interactively otherwise."
   (setopt ellama-instant-display-action-function #'display-buffer-same-window)
   ;; Let clean calls run without repetitive prompts.
   (setopt ellama-tools-allow-all t)
+  (setopt ellama-tools-confirm-timeout 30)
   (setopt ellama-tools-use-srt t)
   (setopt ellama-tools-dlp-enabled t)
   (setopt ellama-tools-dlp-mode 'enforce)
@@ -1136,12 +1164,14 @@ Select it interactively otherwise."
   (setopt ellama-tools-dlp-output-fail-open nil)
   (setopt ellama-tools-dlp-scan-env-exact-secrets t)
   (setopt ellama-tools-dlp-input-default-action 'warn)
-  (setopt ellama-tools-dlp-output-default-action 'warn)
+  (setopt ellama-tools-dlp-output-default-action 'redact)
   (setopt ellama-tools-dlp-output-warn-behavior 'confirm)
   (setopt ellama-tools-irreversible-enabled t)
   (setopt ellama-tools-irreversible-default-action 'block)
   (setopt ellama-tools-irreversible-require-typed-confirm t)
   (setopt ellama-tools-dlp-log-targets '(memory))
+  (add-to-list 'ellama-tools-dlp-safe-read-file-regexps
+               "\\`/Users/sergeykostyaev/elisp/ellama/tests/test-ellama-tools-dlp\\.el\\'")
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
                '("sandwalk" . local-reversible))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
@@ -1154,6 +1184,8 @@ Select it interactively otherwise."
 	       '("texiq" . local-reversible))
   (add-to-list 'ellama-tools-irreversible-shell-command-effects
 	       '("ixprobe" . local-reversible))
+  (add-to-list 'ellama-tools-irreversible-shell-command-effects
+	       '("ixtty" . local-reversible))
   (add-to-list 'llm-models (make-llm-model
 			    :name "Inkling 2 Mini" :symbol 'inkling-2-mini
 			    :capabilities '(generation tool-use image-input json-response reasoning free-software)

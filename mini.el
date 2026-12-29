@@ -545,7 +545,7 @@ when completing."
 	       '(:eval (when (stringp vc-mode)
 			 vc-mode))
 	       "    "
-	       "(" 'mode-name ")"
+	       mode-line-modes
 	       '("" mode-line-process)
 
 	       ;; flymake errors
@@ -558,6 +558,25 @@ when completing."
 	       "/"
 	       (propertize "%I" 'face 'font-lock-constant-face) ;; size
 	       "] "))
+
+(defvar my-hidden-minor-modes
+  '(which-key-mode
+    eldoc-mode
+    flymake-mode
+    auto-revert-mode
+    global-auto-revert-mode
+    auto-fill-function
+    editorconfig-mode)
+  "Minor modes whose mode-line lighters should be hidden.")
+
+(defun my-hide-minor-modes (&rest _)
+  "Hide lighters for `my-hidden-minor-modes' in `minor-mode-alist'."
+  (dolist (mode my-hidden-minor-modes)
+    (when-let* ((entry (assq mode minor-mode-alist)))
+      (setcdr entry '("")))))
+
+(add-hook 'after-load-functions #'my-hide-minor-modes)
+(my-hide-minor-modes)
 
 (defun my-update-vc-mode ()
   "Update variable `vc-mode' for modeline."
