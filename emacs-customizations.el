@@ -118,11 +118,7 @@
 		       symbol-overlay timp treesit-fold visual-fill-column
 		       visual-regexp web-mode wgrep xeft yaml yasnippet))
  '(package-vc-selected-packages
-   '((curry-mode :url "https://github.com/tmcgilchrist/curry-mode")
-     (ready-player :vc-backend Git :url
-		   "https://www.github.com/xenodium/ready-player")
-     (elisa :vc-backend Git :url "https://github.com/s-kostyaev/elisa")
-     (tabby :vc-backend Git :url "https://www.github.com/alan-w-255/tabby.el")))
+   '((curry-mode :url "https://github.com/tmcgilchrist/curry-mode")))
  '(reverse-im-input-methods '("russian-computer"))
  '(safe-local-variable-values
    '((eval and buffer-file-name (not (eq major-mode 'package-recipe-mode))
