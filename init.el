@@ -1259,68 +1259,6 @@ Select it interactively otherwise."
       (display-buffer new-buffer)))
   (ellama-tools-enable-all))
 
-(use-package elisa
-  :load-path "~/elisp/elisa"
-  :defines (ellama-provider-list)
-  :commands (elisa-download-sqlite-vss
-	     elisa-async-parse-directory
-	     elisa-web-search
-	     elisa-research-continue
-	     elisa-async-parse-builtin-manuals
-	     elisa-async-parse-external-manuals
-	     elisa-async-parse-all-manuals
-	     elisa-reparse-current-collection
-	     elisa-disable-collection
-	     elisa-disable-all-collections
-	     elisa-enable-collection
-	     elisa-enable-all-collections
-	     elisa-create-empty-collection
-	     elisa-add-file-to-collection
-	     elisa-add-webpage-to-collection
-	     elisa-remove-collection
-	     elisa-chat
-	     elisa-async-recalculate-embeddings
-	     elisa-research
-	     elisa-research-generate-topics)
-  :init
-  (with-eval-after-load 'ellama-transient
-    (add-to-list 'ellama-provider-list 'elisa-chat-provider))
-  (require 'llm-ollama)
-  (setopt elisa-chat-provider
-	  (make-llm-ollama
-	   :chat-model "mistral-small:24b"
-	   :default-chat-temperature 0.15
-	   :default-chat-non-standard-params
-	   '(("num_ctx" . 32768))))
-  (setopt elisa-reranker-enabled t)
-  ;; works with unquantized embedding models
-  (setopt elisa-batch-embeddings-enabled t) ; disable while https://github.com/ollama/ollama/issues/3554 not fixed
-  (setopt elisa-batch-size 100)
-  (setopt elisa-embeddings-provider (make-llm-ollama :embedding-model "snowflake-arctic-embed2"))
-  ;; (setopt elisa-embeddings-provider (make-llm-ollama :embedding-model "chatfire/bge-m3:q8_0"))
-  :config
-  (setopt elisa-web-search-function
-	  '(lambda (prompt)
-	     (require 'subr-x)
-	     (let* ((limit (min 25 (max 1 (or elisa-web-pages-limit 10))))
-		    (out (with-temp-buffer
-			   (let ((status (call-process
-					  "swq" nil t nil
-					  "search" prompt
-					  "--limit" (number-to-string limit)
-					  "--adapter" "sandwalk-search-exa")))
-			     (cons status (buffer-string)))))
-		    (status (car out))
-		    (payload (ignore-errors
-			       (json-parse-string
-				(cdr out) :object-type 'alist :array-type 'list))))
-	       (unless (and (eq status 0) (eq (alist-get 'ok payload) t))
-		 (error "Search via swq Exa failed: %s"
-			(or (alist-get 'message (alist-get 'error payload))
-			    (string-trim (cdr out)))))
-	       (mapcar (lambda (item) (alist-get 'url item))
-		       (alist-get 'results (alist-get 'result payload)))))))
-
 (define-globalized-minor-mode
   my-global-outline-indent-minor-mode
   outline-indent-minor-mode
